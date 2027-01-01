@@ -1,0 +1,432 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="1. 前言 本文是系列文章Node.JS Profile的一部分，完整的文章列表请去总章查看。 本文是Node内存相关文章的其中一篇，主要负责深度解析V8引擎GC相关的技术。 1.1 演进更新 后续V8关于内存回收GC相关的技术演进，会更新在这个段落： V8 Blog \ Co…"><title>Node.JS Profile 1.2 V8 GC详解 · Xenojoshua</title><link rel="canonical" href="https://xenojoshua.com/posts/2018/01/node-v8-gc/"><meta property="og:type" content="article"><meta property="article:published_time" content="2018-01-31T00:00:00.000Z"><meta property="article:tag" content="JavaScript"><meta property="article:tag" content="Performance"><meta property="article:tag" content="Profile"><meta property="article:tag" content="Memory"><meta property="article:tag" content="Monitor"><meta property="article:tag" content="Metrics"><meta property="og:url" content="https://xenojoshua.com/posts/2018/01/node-v8-gc/"><meta property="og:site_name" content="Xenojoshua"><meta property="og:title" content="Node.JS Profile 1.2 V8 GC详解"><meta property="og:description" content="1. 前言 本文是系列文章Node.JS Profile的一部分，完整的文章列表请去总章查看。 本文是Node内存相关文章的其中一篇，主要负责深度解析V8引擎GC相关的技术。 1.1 演进更新 后续V8关于内存回收GC相关的技术演进，会更新在这个段落： V8 Blog \ Co…"><meta property="og:image" content="https://xenojoshua.com/media/default-social-image.jpg"><meta property="og:image:alt" content="Node.JS Profile 1.2 V8 GC详解"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Xenojoshua RSS" href="/rss.xml"><script async src="https://www.googletagmanager.com/gtag/js?id=G-FHVTN0K4SH"></script><script>(function(){const gaId = "G-FHVTN0K4SH";
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          })();</script> <script>
+  const lightModePref = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Storage can be blocked (privacy settings, sandboxed frames); fall back to the system theme
+  // rather than letting an exception stop this script.
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  }
+
+  function getUserPref() {
+    return getStoredTheme() || (lightModePref.matches ? 'light' : 'dark');
+  }
+
+  function setTheme(newTheme) {
+    if (newTheme !== 'light' && newTheme !== 'dark') {
+      return console.warn(
+        `Invalid theme value '${newTheme}' received. Expected 'light' or 'dark'.`,
+      );
+    }
+
+    const root = document.documentElement;
+
+    // root already set to newTheme, exit early
+    if (newTheme === root.getAttribute('data-theme')) {
+      return;
+    }
+
+    root.setAttribute('data-theme', newTheme);
+  }
+
+  // initial setup
+  setTheme(getUserPref());
+
+  // listen for pageshow event, browser restored page from bfcache
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      setTheme(getUserPref());
+    }
+  });
+
+  // listen for theme-change custom event, fired by src/components/ThemeToggle.astro
+  // Only the toggle saves a theme, so visitors who never use it keep following their system.
+  document.addEventListener('theme-change', (e) => {
+    setTheme(e.detail.theme);
+    try {
+      localStorage.setItem('theme', e.detail.theme);
+    } catch {
+      // Not saved; the choice lasts until the next page load.
+    }
+  });
+
+  // listen for prefers-color-scheme change.
+  lightModePref.addEventListener('change', (e) => {
+    if (!getStoredTheme()) {
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+  });
+</script><style>:root{--mermaid-page:#fff;--mermaid-text:#2b2e33;--mermaid-line:#566066;--mermaid-node:#f3eef7;--mermaid-accent:#c24c66;--mermaid-secondary:#e7f1ec;--mermaid-secondary-border:#5d8682;--mermaid-tertiary:#f5f5f8;--mermaid-tertiary-border:#5d8682;--mermaid-edge-label:#f5f5f8;--mermaid-cluster:#f0f0f4;--mermaid-cluster-title:#b3405f;--mermaid-band:#f5f5f8;--mermaid-band-alt:#fff;--mermaid-grid:#d5d8dc;--mermaid-done:#e4e6ea;--mermaid-done-border:#8b949b;--mermaid-active-border:#2f7f78;--mermaid-critical:#f8dcd6;--mermaid-critical-border:#c0392b;--mermaid-excluded:#eceef1;--mermaid-today:#c24c66;--mermaid-note:#fdf1dc;--mermaid-row-odd:#fff;--mermaid-row-even:#f5f5f8;--mermaid-series-0:#c24c66;--mermaid-series-1:#2f7f78;--mermaid-series-2:#ac641b;--mermaid-series-3:#4c63b6;--mermaid-series-4:#8a4fb0;--mermaid-series-5:#2c844b;--mermaid-series-6:#b5477f;--mermaid-series-7:#5f6670;--mermaid-on-series:#fff}html[data-theme=dark]{--mermaid-page:#18181b;--mermaid-text:#d3d6db;--mermaid-line:#9aa4ac;--mermaid-node:#2b2f37;--mermaid-accent:#5dc49b;--mermaid-secondary:#2f3a39;--mermaid-secondary-border:#db8ab0;--mermaid-tertiary:#262b33;--mermaid-tertiary-border:#5dc49b;--mermaid-edge-label:#22262e;--mermaid-cluster:#262b33;--mermaid-cluster-title:#5dc49b;--mermaid-band:#22262e;--mermaid-band-alt:#1b1e24;--mermaid-grid:#3a4048;--mermaid-done:#3a4048;--mermaid-done-border:#9aa4ac;--mermaid-active-border:#5dc49b;--mermaid-critical:#4a2a2d;--mermaid-critical-border:#f08f7f;--mermaid-excluded:#2b2f37;--mermaid-today:#f08f7f;--mermaid-note:#3b3424;--mermaid-row-odd:#22262e;--mermaid-row-even:#2b2f37;--mermaid-series-0:#5dc49b;--mermaid-series-1:#db8ab0;--mermaid-series-2:#e0b45c;--mermaid-series-3:#7fa8f0;--mermaid-series-4:#b996e6;--mermaid-series-5:#6cc4d4;--mermaid-series-6:#f08f7f;--mermaid-series-7:#a3aab2;--mermaid-on-series:#1b1e24}
+</style><link rel="stylesheet" href="/_astro/_..DlQOX1Vi.css"><link rel="stylesheet" href="/_astro/Base.Bnmk32U1.css"><script type="module" src="/_astro/page.CEza4sd5.js"></script></head> <body class="mx-auto flex min-h-screen max-w-3xl flex-col bg-page px-4 text-body antialiased lg:max-w-5xl"> <a href="#main" class="sr-only rounded bg-surface px-3 py-2 font-medium text-heading focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">Skip to content</a> <header class="py-4 lg:py-6"> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.V5f-U7yv.js"></script><script type="module">var e=()=>document.documentElement.getAttribute(`data-theme`)===`dark`,t=class extends HTMLElement{#e=null;#t=null;connectedCallback(){queueMicrotask(()=>{let t=this.querySelector(`button`);if(t){t.setAttribute(`role`,`switch`),t.setAttribute(`aria-checked`,String(e())),this.#t=new MutationObserver(()=>{t.setAttribute(`aria-checked`,String(e()))}),this.#t.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),this.#e=new AbortController;let{signal:n}=this.#e;t.addEventListener(`click`,()=>{let n=new CustomEvent(`theme-change`,{detail:{theme:e()?`light`:`dark`}});document.dispatchEvent(n),t.removeAttribute(`data-preview`)},{signal:n}),t.addEventListener(`pointerenter`,e=>{e.pointerType!==`touch`&&t.setAttribute(`data-preview`,``)},{signal:n}),t.addEventListener(`pointerleave`,()=>t.removeAttribute(`data-preview`),{signal:n})}else console.warn(`Theme Toggle: No button found`)})}disconnectedCallback(){this.#t?.disconnect(),this.#t=null,this.#e?.abort(),this.#e=null}};customElements.define(`theme-toggle`,t);</script><site-menu class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-4 lg:gap-x-6"> <a href="/" class="mr-auto flex min-h-9 items-center text-xl text-heading sm:text-2xl"> <span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span> </a> <nav id="site-nav" aria-label="Site" class="order-last w-full lg:order-none lg:w-auto"> <ul class="flex flex-wrap gap-x-7 gap-y-1 text-sm font-medium max-lg:mt-2 max-lg:flex-col max-lg:gap-y-0 max-lg:border-y max-lg:border-rule max-lg:py-2 max-lg:text-base"> <li> <a href="/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Home </a> </li><li> <a href="/blog/" aria-current="true" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Blog </a> </li><li> <a href="/categories/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Categories </a> </li><li> <a href="/blog/tags/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Tags </a> </li><li> <a href="/about/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> About </a> </li> <li> <a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 py-1 text-muted hover:text-accent max-lg:py-2.5"> <svg aria-hidden="true" focusable="false" class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.56 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path> </svg> <span class="lg:sr-only">GitHub</span> </a> </li> </ul> </nav> <button aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" class="search-open" id="search-open" type="button"> <svg aria-hidden="true" class="search-open-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- The word is only for assistive tech. The key shows where there's a mouse and room. --> <span class="search-open-name">Search</span><kbd class="search-open-key" aria-hidden="true">⌘K</kbd> </button> <!-- Inline, so that the key is right before the button is first drawn, and the header never shifts. --> <script>
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+    const key = document.querySelector('.search-open-key');
+    key.textContent = 'Ctrl K';
+    key.classList.add('is-long');
+  }
+</script> <dialog aria-labelledby="search-name" class="search-dialog" id="search-dialog"> <h2 class="sr-only" id="search-name">Search</h2> <form class="search-bar" role="search"> <svg aria-hidden="true" class="search-field-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- Not type="search", where Escape clears the text in some browsers and closes in others. --> <input aria-describedby="search-status" aria-label="Search" autocapitalize="off" autocomplete="off" autocorrect="off" class="search-input" data-1p-ignore enterkeyhint="search" id="search-input" inputmode="search" placeholder="Search" role="searchbox" spellcheck="false" type="text"> <button class="search-close" id="search-close" type="button"> <span class="sr-only">Close search</span> <!-- One of these shows: the key where there's a mouse and a wide window, else the X. --> <kbd>Esc</kbd> <svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24"> <path d="M6 18L18 6M6 6l12 12"></path> </svg> </button> </form> <div class="search-body" id="search-body"> <p class="search-status" id="search-status" role="status"></p> <!-- With a mouse, search.ts makes this a listbox, with "Show more" as its last option. --> <div id="search-list"> <ul class="search-hits" id="search-hits" role="list"></ul> <button class="search-more" hidden id="search-more" type="button"></button> </div> <nav aria-labelledby="search-pages-name" class="search-pages" id="search-pages"> <p class="search-pages-name" id="search-pages-name">Pages</p> <ul role="list"> <li> <a href="/posts/2022/09/workout/">轻量级健身综合入门指引</a> </li><li> <a href="/posts/2020/03/japanese/">日语自学笔记</a> </li><li> <a href="/posts/2018/01/node-v8-gc/">Node.JS Profile 1.2 V8 GC详解</a> </li><li> <a href="/posts/2016/11/mobile-reverse-code-engineering/">移动应用逆向工程</a> </li><li> <a href="/blog/">All Posts (Blog)</a> </li><li> <a href="/categories/">Categories</a> </li><li> <a href="/blog/tags/">Tags</a> </li> </ul> </nav> </div> <!-- Where there's a mouse and room, this line has the close button, in place of the one above. --> <div class="search-keys" id="search-keys"> <!-- The keys are drawn, because a font puts ↵ higher than ↑ and ↓. --><p aria-hidden="true" class="search-hints"> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,19 12,5"></polyline> <polyline points="6,11 12,5 18,11"></polyline> </svg></kbd><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,5 12,19"></polyline> <polyline points="6,13 12,19 18,13"></polyline> </svg></kbd></span>to move
+</span> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="19,6 19,13 5,13"></polyline> <polyline points="10,8 5,13 10,18"></polyline> </svg></kbd></span>to open
+</span> </p> <button class="search-keys-close" id="search-keys-close" type="button"> <kbd>Esc</kbd> to close
+</button> </div> </dialog> <button type="button" aria-controls="site-nav" class="group h-9 w-9 cursor-pointer p-1.5 hover:text-accent lg:hidden" hidden> <span class="sr-only">Menu</span> <svg aria-hidden="true" focusable="false" class="h-6 w-6 group-aria-expanded:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M4 7h16M4 12h16M4 17h16"></path> </svg> <svg aria-hidden="true" focusable="false" class="hidden h-6 w-6 group-aria-expanded:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M6 6l12 12M18 6L6 18"></path> </svg> </button> <span aria-hidden="true" class="hidden h-5 w-px bg-rule lg:block"></span> <theme-toggle data-astro-cid-l6lhmie6="true"> <button class="relative h-9 w-9 cursor-pointer" type="button" data-astro-cid-l6lhmie6> <span class="sr-only" data-astro-cid-l6lhmie6>Dark Theme</span> <svg aria-hidden="true" class="absolute inset-1 h-7 w-7" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" data-astro-cid-l6lhmie6> <defs data-astro-cid-l6lhmie6>  <mask id="theme-disc-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <rect x="-6" y="-6" width="36" height="36" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></rect> <circle class="shadow" cx="17.5" cy="8.5" r="6.75" fill="#000" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> <mask id="theme-shadow-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <circle class="disc-area" cx="12" cy="12" r="9.75" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> </defs> <g mask="url(#theme-disc-1)" data-astro-cid-l6lhmie6> <circle class="disc" cx="12" cy="12" r="9" data-astro-cid-l6lhmie6></circle> </g> <g mask="url(#theme-shadow-1)" data-astro-cid-l6lhmie6> <circle class="shadow" cx="17.5" cy="8.5" r="7.5" data-astro-cid-l6lhmie6></circle> </g> <path class="rays" d="M22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1" data-astro-cid-l6lhmie6></path> <path class="star" d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" data-astro-cid-l6lhmie6></path> <path class="star" d="M19 11h2m-1 -1v2" data-astro-cid-l6lhmie6></path> </svg> </button> </theme-toggle> </site-menu> </header><script type="module">var e=class extends HTMLElement{#e=null;#t=()=>this.#i(!this.hasAttribute(`data-open`));#n=e=>{e.key===`Escape`&&this.hasAttribute(`data-open`)&&(this.#i(!1),this.#e?.focus())};connectedCallback(){queueMicrotask(()=>this.#r())}#r(){this.isConnected&&(this.#e=this.querySelector(`button[aria-controls]`),this.#e?(this.#e.hidden=!1,this.#e.setAttribute(`aria-expanded`,`false`),this.setAttribute(`data-enhanced`,``),this.#e.addEventListener(`click`,this.#t),this.addEventListener(`keydown`,this.#n)):console.warn(`Site Menu: No button[aria-controls] found`))}disconnectedCallback(){this.#e?.removeEventListener(`click`,this.#t),this.removeEventListener(`keydown`,this.#n),this.#e=null}#i(e){this.toggleAttribute(`data-open`,e),this.#e?.setAttribute(`aria-expanded`,String(e))}};customElements.define(`site-menu`,e);</script> <button type="button" data-back-to-top class="invisible fixed right-4 bottom-4 z-30 flex h-12 w-12 translate-y-2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-accent bg-page text-accent opacity-0 transition-[opacity,translate,visibility,background-color,color] duration-200 hover:bg-accent hover:text-on-accent data-show:visible data-show:translate-y-0 data-show:opacity-100 motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden"> <span class="sr-only">Back to top</span> <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19V5M6 11l6-6 6 6"></path> </svg> </button><script type="module">var e=document.querySelector(`[data-back-to-top]`),t=document.querySelector(`header`);e&&t&&(new IntersectionObserver(([t])=>{e.toggleAttribute(`data-show`,!t?.isIntersecting)}).observe(t),e.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})}));</script> <main id="main" tabindex="-1" class="w-full flex-1 py-6 focus:outline-none"> <div class="lg:grid lg:gap-10 lg:grid-cols-[minmax(0,1fr)_13rem] xl:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]">  <article class="prose md:prose-lg prose-code:before:content-none prose-code:after:content-none max-w-none min-w-0 xl:col-start-2" data-pagefind-body data-pagefind-meta="description[data-description]" data-description="1. 前言 本文是系列文章Node.JS Profile的一部分，完整的文章列表请去总章查看。 本文是Node内存相关文章的其中一篇，主要负责深度解析V8引擎GC相关的技术。 1.1 演进更新 后续V8关于内存回收GC相关的技术演进，会更新在这个段落： V8 Blog \ Co…"> <details data-toc-bar data-pagefind-ignore class="toc-bar group not-prose lg:hidden"> <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm [&amp;::-webkit-details-marker]:hidden">  <span data-toc-current class="min-w-0 truncate font-medium"> Node.JS Profile 1.2 V8 GC详解 </span> <span class="inline-flex shrink-0 items-center gap-1.5 text-muted group-open:text-heading">
+On this page
+<svg aria-hidden="true" focusable="false" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"> <path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path> </svg> </span> </summary> <div class="toc-bar-panel"> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#11-演进更新" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1 演进更新 </a> </li><li> <a href="#21-日志启用" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.1 日志启用 </a> </li><li> <a href="#22-如何runtime触发gc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.2 如何Runtime触发GC </a> </li><li> <a href="#23-常用gc-options输出效果范例" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.3 常用GC options输出效果范例 </a> </li><li> <a href="#24-gc日志图解" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.4 GC日志图解 </a> </li><li class="pl-4"> <a href="#options" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> options </a> </li><li class="pl-4"> <a href="#--trace_gc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> --trace_gc </a> </li><li class="pl-4"> <a href="#--trace_gc_nvp" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> --trace_gc_nvp </a> </li><li class="pl-4"> <a href="#--trace_gc_verbose" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> --trace_gc_verbose </a> </li><li> <a href="#31-aliyun-nodev8-gc-log-parser" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1 aliyun-node/v8-gc-log-parser </a> </li><li> <a href="#32-dainisnode-gcstats" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.2 dainis/node-gcstats </a> </li><li> <a href="#33-marcominettinode-memwatch" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.3 marcominetti/node-memwatch </a> </li><li> <a href="#34-阿里工具的辅助脚本" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.4 阿里工具的辅助脚本 </a> </li><li> <a href="#41-源码阅读指引" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.1 源码阅读指引 </a> </li><li class="pl-4"> <a href="#heaph" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> heap.h </a> </li><li class="pl-4"> <a href="#gc-tracerh" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> gc-tracer.h </a> </li><li class="pl-4"> <a href="#gc-tracercc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> gc-tracer.cc </a> </li><li class="pl-4"> <a href="#global-handlesh" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> global-handles.h </a> </li><li class="pl-4"> <a href="#global-handlescc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> global-handles.cc </a> </li><li> <a href="#42-eventscavenger" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.2 Event::SCAVENGER </a> </li><li> <a href="#43-eventminor_mark_compactor" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.3 Event::MINOR_MARK_COMPACTOR </a> </li><li> <a href="#44-eventmark_compactor--eventincremental_mark_compactor" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.4 Event::MARK_COMPACTOR &amp; Event::INCREMENTAL_MARK_COMPACTOR </a> </li> </ul> </nav> </div> </details>   <p class="not-prose mb-3 text-sm font-semibold tracking-wider uppercase"> <a href="/blog/" class="text-accent hover:underline"> <span aria-hidden="true">←</span> Blog </a> </p> <h1 class="mb-2 text-3xl font-bold">Node.JS Profile 1.2 V8 GC详解</h1> <p class="mb-6 max-w-3xl text-muted" data-pagefind-ignore>1. 前言 本文是系列文章Node.JS Profile的一部分，完整的文章列表请去总章查看。 本文是Node内存相关文章的其中一篇，主要负责深度解析V8引擎GC相关的技术。 1.1 演进更新 后续V8关于内存回收GC相关的技术演进，会更新在这个段落： V8 Blog \ Co…</p>  <div class="not-prose mb-8 border-b border-rule pb-6 text-sm text-muted" data-pagefind-ignore> <p class="overflow-hidden font-sans"> <span class="-ml-4 flex flex-wrap items-center gap-y-1"> <span class="relative flex items-center gap-2 pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span>  <time datetime="2018-01-31">2018/1/31</time> </span> <span class="relative pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span> <a href="/categories/javascript/" class="font-medium text-accent underline-offset-4 hover:underline"> JavaScript </a> </span>   </span> </p> <ul aria-label="Tags" class="not-prose mt-3 flex flex-wrap gap-2"> <li class="relative z-10 flex"> <a href="/blog/tags/javascript/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> JavaScript </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/performance/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Performance </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/profile/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Profile </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/memory/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Memory </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/monitor/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Monitor </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/metrics/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Metrics </a> </li> </ul> </div>   <div id="page-text" class="contents">   <h1 id="1-前言">1. 前言</h1>
+<p>本文是系列文章<a href="/2018/01/node-profile/">Node.JS Profile</a>的一部分，完整的文章列表请去总章查看。</p>
+<p>本文是Node内存相关文章的其中一篇，主要负责深度解析V8引擎GC相关的技术。</p>
+<h2 id="11-演进更新">1.1 演进更新</h2>
+<p>后续V8关于内存回收GC相关的技术演进，会更新在这个段落：</p>
+<ul>
+<li><a href="/2018/06/concurrent-marking/">V8 Blog | Concurrent marking in V8 2018-06-12</a></li>
+</ul>
+<h1 id="2-gc日志">2. GC日志</h1>
+<p>Node的V8引擎支持使用命令行添加option启动的形式，在stdout中输出GC相关内容的日志。GC日志基本上可以说是了解V8 GC行为及状态的唯一方法。</p>
+<h2 id="21-日志启用">2.1 日志启用</h2>
+<p>GC日志需要在命令行启动node的时候添加option来启用，相关的option我找到一个不错的gist，里面有描述，这里fork了下：</p>
+<script src="https://gist.github.com/agreatfool/42456c819018a4bc1a789566c2748b0e.js"> </script>
+<p>而本文撰写时参照的Node版本，支持的GC相关option如下：</p>
+<script src="https://gist.github.com/agreatfool/34dc4c99fe42afdd1dc6a8c43d638edf.js"> </script>
+<h2 id="22-如何runtime触发gc">2.2 如何Runtime触发GC</h2>
+<p>如果想要在runtime使用代码主动触发GC，则需要在node启动的时候添加option<code>--expose-gc</code>。</p>
+<p>然后在代码里：</p>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.761lg.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame"><figcaption class="header"></figcaption><pre data-language="javascript"><code><div class="ec-line"><div class="code"><span style="--0:#F590B8;--1:#B8245F">if</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">(</span><span style="--0:#E4E4E7;--1:#1F2937">global</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#E4E4E7;--1:#1F2937">gc</span><span style="--0:#A0A0AB;--1:#55606E">)</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">{</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">    </span></span><span style="--0:#E4E4E7;--1:#1F2937">global</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">gc</span><span style="--0:#A0A0AB;--1:#55606E">();</span></div></div><div class="ec-line"><div class="code"><span style="--0:#A0A0AB;--1:#55606E">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="if (global.gc) {    global.gc();}"><div></div></button></div></figure></div>
+<h2 id="23-常用gc-options输出效果范例">2.3 常用GC options输出效果范例</h2>
+<p>范例效果：</p>
+<script src="https://gist.github.com/agreatfool/d50ac9f4f33e386cfc82f4a8e4a60bb6.js"> </script>
+<h2 id="24-gc日志图解">2.4 GC日志图解</h2>
+<p>范例中的图片来自：<a href="https://www.slideshare.net/NodejsFoundation/are-your-v8-garbage-collection-logs-speaking-to-youjoyee-cheung-alibaba-cloudalibaba-group" rel="noreferrer noopener" target="_blank">Are your v8 garbage collection logs speaking to you?Joyee Cheung -Alibaba Cloud(Alibaba Group)</a></p>
+<h3 id="options">options</h3>
+<p><img src="/media/extracted/2018/01/node-v8-gc-01.jpg" alt=""></p>
+<h3 id="--trace_gc">--trace_gc</h3>
+<p><img src="/media/extracted/2018/01/node-v8-gc-02.jpg" alt=""></p>
+<h3 id="--trace_gc_nvp">--trace_gc_nvp</h3>
+<p><img src="/media/extracted/2018/01/node-v8-gc-03.jpg" alt=""></p>
+<h3 id="--trace_gc_verbose">--trace_gc_verbose</h3>
+<p><img src="/media/extracted/2018/01/node-v8-gc-04.jpg" alt=""></p>
+<h1 id="3-gc日志解析工具">3. GC日志解析工具</h1>
+<h2 id="31-aliyun-nodev8-gc-log-parser">3.1 <a href="https://github.com/aliyun-node/v8-gc-log-parser" rel="noreferrer noopener" target="_blank">aliyun-node/v8-gc-log-parser</a></h2>
+<p>阿里的一个GC日志解析工具，可以在命令行下运行，也可以在代码runtime里运行。该工具的主要作用是将<code>node --trace_gc</code>输出的内容进行可读化解析，输出成JSON格式，方便后续存储或分析。</p>
+<p>当前版本支持的options有：</p>
+<ul>
+<li>--trace_gc</li>
+<li>--trace_gc_nvp</li>
+<li>--trace_gc_verbose</li>
+</ul>
+<p>该工具的最大优势就是内容完全按v8官方输出的来，没有作者主观性的内容增删，仅只是辅助阅读。</p>
+<p>缺点是gc的日志输出就在stdout里，如果stdout还有点别的什么正常业务输出，分析起来就麻烦了，先要过滤一次，否则该工具用不了。</p>
+<h2 id="32-dainisnode-gcstats">3.2 <a href="https://github.com/dainis/node-gcstats" rel="noreferrer noopener" target="_blank">dainis/node-gcstats</a></h2>
+<p>第三方的GC信息工具，使用C++编写，作为node的addone运行，只能在代码runtime里运行。输出的内容和官方gc日志的内容不尽相同，相对来说更简洁，适合需要简单功能的用户使用。</p>
+<p>优势在于可以在运行时直接获取gc信息（GC时触发监听事件），方便在代码里直接存储到其他地方，事后进行分析。</p>
+<p>缺点是输出信息不如官方的gc日志那么详细和多样性。</p>
+<h2 id="33-marcominettinode-memwatch">3.3 <a href="https://github.com/marcominetti/node-memwatch" rel="noreferrer noopener" target="_blank">marcominetti/node-memwatch</a></h2>
+<p>第三方的GC信息工具，使用C++编写，作为node的addone运行，只能在代码runtime里运行。这个工具关注的不仅仅只是GC，有几个功能有点意思：</p>
+<ul>
+<li>监听GC事件，并给出简单报告，功能比较类似<a href="https://github.com/dainis/node-gcstats" rel="noreferrer noopener" target="_blank">dainis/node-gcstats</a></li>
+<li>监听最近5次GC，持续内存上涨则触发一个内存泄露的监听事件；可以和heapdump配合，监听到leak则导出heapdump</li>
+<li>HeapDiff，用来对比并计算出两次堆快照的差异，意义不大</li>
+</ul>
+<p>更详细的介绍可以看这篇：<a href="https://zhuanlan.zhihu.com/p/27509546" rel="noreferrer noopener" target="_blank">Node.js 性能调优之内存篇(三)——memwatch-next</a></p>
+<p>优点基本同上面的那个工具，且可以判断leak（其实自己也可以实现）。</p>
+<p>缺点是功能相对来说意义不是很大，输出的内容信息不足。</p>
+<h2 id="34-阿里工具的辅助脚本">3.4 阿里工具的辅助脚本</h2>
+<p><a href="https://github.com/aliyun-node/v8-gc-log-parser" rel="noreferrer noopener" target="_blank">aliyun-node/v8-gc-log-parser</a>只支持事后解析静态日志文件并输出结果，但有的时候我们需要查看下实时的情况。这里有一个脚本可以使用：</p>
+<script src="https://gist.github.com/agreatfool/0980b5bd950d120b8751114817e0f30c.js"> </script>
+<p>该脚本暂时不能分析<code>--trace-gc --trace-gc-verbose</code>的输出结果，因为该输出是多行的，需要聚合后才可以发给解析工具。有兴趣的可以自己改造下。</p>
+<h1 id="4-nvp日志详解">4. NVP日志详解</h1>
+<p>在V8官方输出的GC日志当中，<code>--trace_gc</code>和<code>--trace_gc_verbose</code>输出的内容都是比较简单的，主要给出了非常实用的：</p>
+<ul>
+<li>gc类型</li>
+<li>暂停时间</li>
+<li>对象数量变化</li>
+<li>内存用量变化</li>
+</ul>
+<p>这些信息基本上能满足大部分的使用情况。</p>
+<p>而<code>--trace_gc_nvp</code>这个option输出的信息则不同，相对于上述的两个option，nvp日志给出的内容相当详细，而且根据GC的类型不同，输出的内容也不尽相同。是用来进行GC细节调优时候非常重要的信息来源。</p>
+<p>但可惜的是网上并没有很详细的，针对这个类型输出日志内容的解释，无论是官方的还是社区的。因此最后的手段就是阅读V8的源代码查找里面的信息细节。本文会在当前的章节段落中，将阅读源码获取的解释记录在下面，方便读者查阅。</p>
+<p>当然这里会查找源码去寻求解释的也只是一部分比较有价值的内容，并非全部，如果读者有兴趣可以自行查阅源码，下面会给出源码信息。</p>
+<h2 id="41-源码阅读指引">4.1 源码阅读指引</h2>
+<p>行文使用的Node V8版本信息：</p>
+<blockquote>
+<p>$ node -e “console.log(process.versions.v8)”<br>
+6.0.286.52</p>
+</blockquote>
+<p>因此这里使用的V8分支是：<a href="https://github.com/v8/v8/tree/6.0.286" rel="noreferrer noopener" target="_blank">6.0.286</a></p>
+<p>源码主要是V8的：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.cc" rel="noreferrer noopener" target="_blank">heap.cc</a>和<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc" rel="noreferrer noopener" target="_blank">gc-tracer.cc</a>，这两个文件。</p>
+<p>gc-tracer.h其实很简单，只是一些显示和输出之类的，主要的逻辑和统计还是在heap.h里。</p>
+<p>几个结构和逻辑入口：</p>
+<h3 id="heaph">heap.h</h3>
+<ul>
+<li>大量的内存对象和回收器等的实例都实例化在该文件的下半部分，查找的时候可以不用从头寻找</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L552" rel="noreferrer noopener" target="_blank">class Heap {</a></li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L2416" rel="noreferrer noopener" target="_blank">class HeapStats {</a></li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L2196" rel="noreferrer noopener" target="_blank">大量对象的实例定义 e.g NewSpace* new_space_;</a></li>
+</ul>
+<h3 id="gc-tracerh">gc-tracer.h</h3>
+<ul>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L37" rel="noreferrer noopener" target="_blank">一堆Scope的宏定义 e.g F(HEAP_EPILOGUE)</a></li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L178" rel="noreferrer noopener" target="_blank">class Event {</a></li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L241" rel="noreferrer noopener" target="_blank">Event里的Scope需要仔细看下，后面很多地方用到</a>
+<ul>
+<li>如果理解没错，这里的scope的意思是更细分的GC行为阶段，为后面细化每个细节行为GC耗时做分类</li>
+</ul>
+</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L404" rel="noreferrer noopener" target="_blank">大量对象的实例定义 e.g Heap* heap_;</a></li>
+</ul>
+<h3 id="gc-tracercc">gc-tracer.cc</h3>
+<ul>
+<li>NVP日志输出逻辑的入口：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L436" rel="noreferrer noopener" target="_blank">void GCTracer::PrintNVP() const {</a></li>
+<li>计算Throughput速率的方法：
+<ul>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L752" rel="noreferrer noopener" target="_blank">double GCTracer::AverageSpeed(</a></li>
+<li>单位是 bytes / ms</li>
+<li>最大不超过1024MB，最小是1：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L764" rel="noreferrer noopener" target="_blank">const int max_speed = 1024 * MB;</a></li>
+</ul>
+</li>
+<li>Tracer在停止的时候会进行大量的数据计算，很多输出的统计数据都是在这步里计算的，可以仔细阅读下：
+<ul>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L223" rel="noreferrer noopener" target="_blank">void GCTracer::Stop(GarbageCollector collector) {</a></li>
+</ul>
+</li>
+</ul>
+<h3 id="global-handlesh">global-handles.h</h3>
+<ul>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/global-handles.h#L173" rel="noreferrer noopener" target="_blank">class Node; GC中大量提到的Node定义</a></li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/global-handles.h#L205" rel="noreferrer noopener" target="_blank">List&lt;Node*&gt; new_space_nodes_; 新生代内存节点定义</a></li>
+</ul>
+<h3 id="global-handlescc">global-handles.cc</h3>
+<ul>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/global-handles.cc#L17" rel="noreferrer noopener" target="_blank">class GlobalHandles::Node { Node具体的实现</a></li>
+</ul>
+<h2 id="42-eventscavenger">4.2 <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L450" rel="noreferrer noopener" target="_blank">Event::SCAVENGER</a></h2>
+<ul>
+<li><code>pause</code>：GC暂停时长，单位ms</li>
+<li>mutator：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L438" rel="noreferrer noopener" target="_blank">计算公式</a>；关于什么是mutator，见<a href="https://groups.google.com/forum/#!topic/v8-users/Y3aFhooU2F4" rel="noreferrer noopener" target="_blank">这里</a></li>
+<li><code>gc</code>：GC类型字符串，这里肯定是<code>s</code></li>
+<li>reduce_memory：只是一个布尔值的flag（Memory reduction flag set. ），见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L206" rel="noreferrer noopener" target="_blank">定义</a>和<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L181" rel="noreferrer noopener" target="_blank">赋值</a></li>
+<li>heap.*：不同Scope的耗时（Amounts of time spent in different scopes during GC.）；见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L241" rel="noreferrer noopener" target="_blank">定义</a>和<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L497" rel="noreferrer noopener" target="_blank">使用</a></li>
+<li>scavenge：类似上面的heap.*，按scope分的耗时：Scope::SCAVENGER_SCAVENGE（新生代）</li>
+<li>evacuate：类似上面的heap.*，按scope分的耗时：Scope::SCAVENGER_EVACUATE（新生代）</li>
+<li>old_new：类似上面的heap.*，按scope分的耗时：Scope::SCAVENGER_OLD_TO_NEW_POINTERS（新生代）</li>
+<li>weak：类似上面的heap.*，按scope分的耗时：Scope::SCAVENGER_WEAK（新生代）</li>
+<li>roots：类似上面的heap.*，按scope分的耗时：Scope::SCAVENGER_ROOTS（新生代）</li>
+<li>code：类似上面的heap.*，按scope分的耗时：Scope::SCAVENGER_CODE_FLUSH_CANDIDATES（新生代）</li>
+<li>semispace：类似上面的heap.*，按scope分的耗时：Scope::SCAVENGER_SEMISPACE（新生代）</li>
+<li>steps_count：增量标记步骤数，见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L509" rel="noreferrer noopener" target="_blank">代码</a>（老生代，MC是指Mark &amp; Compact）</li>
+<li>steps_took: 增量标记步骤，见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L511" rel="noreferrer noopener" target="_blank">代码</a>（老生代，MC是指Mark &amp; Compact）</li>
+<li><code>scavenge_throughput</code>：
+<ul>
+<li>scavenge处理速率，bytes/ms</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L798" rel="noreferrer noopener" target="_blank">方法定义</a></li>
+<li>实际上该速率根据<code>ScavengeSpeedMode</code>模式的不同，返回的数值可能是：</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L260" rel="noreferrer noopener" target="_blank">recorded_minor_gcs_total_</a>：新生代内存整体的处理速率</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L262" rel="noreferrer noopener" target="_blank">recorded_minor_gcs_survived_</a>：新生代存活内存的处理速率</li>
+</ul>
+</li>
+<li><code>total_size_before</code>：GC开始时的对象内存大小 bytes（Size of objects in heap set in constructor.），<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L209" rel="noreferrer noopener" target="_blank">start_object_size</a></li>
+<li><code>total_size_after</code>：GC结束时的对象内存大小 bytes（Size of objects in heap set in destructor.），<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L212" rel="noreferrer noopener" target="_blank">end_object_size</a></li>
+<li><code>holes_size_before</code>：
+<ul>
+<li>Total amount of space either wasted or contained in one of free lists before the current GC.</li>
+<li>直译的意思是：当前GC开始之前被标记为<code>浪费掉的</code>或<code>处于可用freelist内的</code>内存空间大小 bytes</li>
+<li>乍看这两者的貌似是相反的概念，但仔细阅读后感觉这里的<code>hole</code>的概念并非一般论的内存空洞，而应该理解为<code>因GC导致的内存空间不连贯</code></li>
+<li>这在执行<code>Compacting</code>的时候会起到判断的作用：<code>Compacting &gt;&gt; 主要发生在某一页中死亡对象留下来的空洞（hole）比较多的时候</code></li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L221" rel="noreferrer noopener" target="_blank">start_holes_size</a></li>
+</ul>
+</li>
+<li><code>holes_size_after</code>：
+<ul>
+<li>Total amount of space either wasted or contained in one of free lists after the current GC.</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L225" rel="noreferrer noopener" target="_blank">end_holes_size</a></li>
+</ul>
+</li>
+<li><code>allocated</code>：自上次GC结束到这次GC开始之间的时间里，分配的内存大小 bytes，见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L439" rel="noreferrer noopener" target="_blank">赋值</a></li>
+<li><code>promoted</code>：晋升的对象内存大小 bytes，见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L2264" rel="noreferrer noopener" target="_blank">定义</a>和<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L1387" rel="noreferrer noopener" target="_blank">getter</a></li>
+<li><code>semi_space_copied</code>：新生代内存空间对半拷贝的对象内存大小 bytes，见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L2267" rel="noreferrer noopener" target="_blank">定义</a>和<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L1392" rel="noreferrer noopener" target="_blank">getter</a></li>
+<li>nodes_died_in_new：源码中针对这里的<code>Node</code>说明很模糊，不清楚是不是内存页的意思，源码可以见<a href="https://github.com/v8/v8/blob/6.0.286/src/global-handles.h#L173" rel="noreferrer noopener" target="_blank">Node定义</a>和<a href="https://github.com/v8/v8/blob/6.0.286/src/global-handles.h#L205" rel="noreferrer noopener" target="_blank">new_space_nodes_</a></li>
+<li>nodes_copied_in_new：同上</li>
+<li>nodes_promoted：同上</li>
+<li><code>promotion_ratio</code>：
+<ul>
+<li>新生代对象晋升率</li>
+<li>晋升对象内存大小 bytes / GC开始时新生代对象内存大小 bytes</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.cc#L1286" rel="noreferrer noopener" target="_blank">计算赋值</a>：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L2264" rel="noreferrer noopener" target="_blank">promoted_objects_size_</a> / <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.cc#L1335" rel="noreferrer noopener" target="_blank">start_new_space_size</a></li>
+</ul>
+</li>
+<li><code>average_survival_ratio</code>：新生代对象平均生存率，计算见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L880" rel="noreferrer noopener" target="_blank">方法定义</a></li>
+<li><code>promotion_rate</code>：
+<ul>
+<li>晋升对象内存大小 bytes / 上次GC中，经过新生代GC并存活进行拷贝的对象内存大小 bytes</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.cc#L1290" rel="noreferrer noopener" target="_blank">计算赋值</a>：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L2264" rel="noreferrer noopener" target="_blank">promoted_objects_size_</a> / <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L2268" rel="noreferrer noopener" target="_blank">previous_semi_space_copied_object_size_</a></li>
+</ul>
+</li>
+<li><code>semi_space_copy_rate</code>：
+<ul>
+<li>新生代GC存活对象拷贝率</li>
+<li>经过当前新生代GC并存活进行拷贝的对象内存大小 bytes / GC开始时新生代对象内存大小 bytes</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.cc#L1297" rel="noreferrer noopener" target="_blank">计算赋值</a>：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.h#L1389" rel="noreferrer noopener" target="_blank">semi_space_copied_object_size_</a> / <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/heap.cc#L1335" rel="noreferrer noopener" target="_blank">start_new_space_size</a></li>
+</ul>
+</li>
+<li>new_space_allocation_throughput：
+<ul>
+<li>上次GC后新生代分配的内存大小 bytes / 上次GC后新生代内存分配耗时 ms</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L838" rel="noreferrer noopener" target="_blank">计算赋值</a>：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L337" rel="noreferrer noopener" target="_blank">new_space_allocation_in_bytes_since_gc_</a> / <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L436" rel="noreferrer noopener" target="_blank">allocation_duration_since_gc_</a></li>
+</ul>
+</li>
+<li>context_disposal_rate：不太理解，计算见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L870" rel="noreferrer noopener" target="_blank">方法定义</a></li>
+</ul>
+<h2 id="43-eventminor_mark_compactor">4.3 <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L542" rel="noreferrer noopener" target="_blank">Event::MINOR_MARK_COMPACTOR</a></h2>
+<ul>
+<li>pause</li>
+<li>mutator</li>
+<li>gc：<code>mmc</code></li>
+<li>reduce_memory</li>
+<li>minor_mc：Scope::MINOR_MC</li>
+<li>finish_sweeping：Scope::MINOR_MC_SWEEPING</li>
+<li>mark：Scope::MINOR_MC_MARK</li>
+<li>mark.identify_global_handles：Scope::MINOR_MC_MARK_IDENTIFY_GLOBAL_HANDLES</li>
+<li>mark.seed：Scope::MINOR_MC_MARK_SEED</li>
+<li>mark.roots：Scope::MINOR_MC_MARK_ROOTS</li>
+<li>mark.weak：Scope::MINOR_MC_MARK_WEAK</li>
+<li>mark.global_handles：Scope::MINOR_MC_MARK_GLOBAL_HANDLES</li>
+<li>clear：Scope::MINOR_MC_CLEAR</li>
+<li>clear.string_table：Scope::MINOR_MC_CLEAR_STRING_TABLE</li>
+<li>clear.weak_lists：Scope::MINOR_MC_CLEAR_WEAK_LISTS</li>
+<li>evacuate：Scope::MINOR_MC_EVACUATE</li>
+<li>evacuate.copy：Scope::MINOR_MC_EVACUATE_COPY</li>
+<li>evacuate.update_pointers：Scope::MINOR_MC_EVACUATE_UPDATE_POINTERS</li>
+<li>evacuate.update_pointers.to_new：Scope::MINOR_MC_EVACUATE_UPDATE_POINTERS_TO_NEW</li>
+<li>evacuate.update_pointers.to_new.tospace：Scope::MINOR_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_TOSPACE</li>
+<li>evacuate.update_pointers.to_new.roots：Scope::MINOR_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS</li>
+<li>evacuate.update_pointers.to_new.old：Scope::MINOR_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_OLD</li>
+<li>update_marking_deque：Scope::MINOR_MC_MARKING_DEQUE</li>
+<li>reset_liveness：Scope::MINOR_MC_RESET_LIVENESS</li>
+</ul>
+<p>到<code>reduce_memory</code>都和上面的意义相同，之后的全部都是按scope分的耗时。</p>
+<h2 id="44-eventmark_compactor--eventincremental_mark_compactor">4.4 <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L574" rel="noreferrer noopener" target="_blank">Event::MARK_COMPACTOR &amp; Event::INCREMENTAL_MARK_COMPACTOR</a></h2>
+<ul>
+<li>pause</li>
+<li>mutator</li>
+<li>gc：<code>ms</code></li>
+<li>reduce_memory</li>
+<li>heap.prologue：Scope::HEAP_PROLOGUE</li>
+<li>heap.epilogue：Scope::HEAP_EPILOGUE</li>
+<li>heap.epilogue.reduce_new_space：Scope::HEAP_EPILOGUE_REDUCE_NEW_SPACE</li>
+<li>heap.external.prologue：Scope::HEAP_EXTERNAL_PROLOGUE</li>
+<li>heap.external.epilogue：Scope::HEAP_EXTERNAL_EPILOGUE</li>
+<li>heap.external.weak_global_handles：Scope::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES</li>
+<li>clear：Scope::MC_CLEAR</li>
+<li>clear.code_flush：Scope::MC_CLEAR_CODE_FLUSH</li>
+<li>clear.dependent_code：Scope::MC_CLEAR_DEPENDENT_CODE</li>
+<li>clear.maps：Scope::MC_CLEAR_MAPS</li>
+<li>clear.slots_buffer：Scope::MC_CLEAR_SLOTS_BUFFER</li>
+<li>clear.store_buffer：Scope::MC_CLEAR_STORE_BUFFER</li>
+<li>clear.string_table：Scope::MC_CLEAR_STRING_TABLE</li>
+<li>clear.weak_cells：Scope::MC_CLEAR_WEAK_CELLS</li>
+<li>clear.weak_collections：Scope::MC_CLEAR_WEAK_COLLECTIONS</li>
+<li>clear.weak_lists：Scope::MC_CLEAR_WEAK_LISTS</li>
+<li>epilogue：Scope::MC_EPILOGUE</li>
+<li>evacuate：Scope::MC_EVACUATE</li>
+<li>evacuate.candidates：Scope::MC_EVACUATE_CANDIDATES</li>
+<li>evacuate.clean_up：Scope::MC_EVACUATE_CLEAN_UP</li>
+<li>evacuate.copy：Scope::MC_EVACUATE_COPY</li>
+<li>evacuate.prologue：Scope::MC_EVACUATE_PROLOGUE</li>
+<li>evacuate.epilogue：Scope::MC_EVACUATE_EPILOGUE</li>
+<li>evacuate.rebalance：Scope::MC_EVACUATE_REBALANCE</li>
+<li>evacuate.update_pointers：Scope::MC_EVACUATE_UPDATE_POINTERS</li>
+<li>evacuate.update_pointers.to_evacuated：Scope::MC_EVACUATE_UPDATE_POINTERS_TO_EVACUATED</li>
+<li>evacuate.update_pointers.to_new：Scope::MC_EVACUATE_UPDATE_POINTERS_TO_NEW</li>
+<li>evacuate.update_pointers.weak：Scope::MC_EVACUATE_UPDATE_POINTERS_WEAK</li>
+<li>finish：Scope::MC_FINISH</li>
+<li>mark：Scope::MC_MARK</li>
+<li>mark.finish_incremental：Scope::MC_MARK_FINISH_INCREMENTAL</li>
+<li>mark.prepare_code_flush：Scope::MC_MARK_PREPARE_CODE_FLUSH</li>
+<li>mark.roots：Scope::MC_MARK_ROOTS</li>
+<li>mark.weak_closure：Scope::MC_MARK_WEAK_CLOSURE</li>
+<li>mark.weak_closure.ephemeral：Scope::MC_MARK_WEAK_CLOSURE_EPHEMERAL</li>
+<li>mark.weak_closure.weak_handles：Scope::MC_MARK_WEAK_CLOSURE_WEAK_HANDLES</li>
+<li>mark.weak_closure.weak_roots：Scope::MC_MARK_WEAK_CLOSURE_WEAK_ROOTS</li>
+<li>mark.weak_closure.harmony：Scope::MC_MARK_WEAK_CLOSURE_HARMONY</li>
+<li>mark.wrapper_prologue：Scope::MC_MARK_WRAPPER_PROLOGUE</li>
+<li>mark.wrapper_epilogue：Scope::MC_MARK_WRAPPER_EPILOGUE</li>
+<li>mark.wrapper_tracing：Scope::MC_MARK_WRAPPER_TRACING</li>
+<li>prologue：Scope::MC_PROLOGUE</li>
+<li>sweep：Scope::MC_SWEEP</li>
+<li>sweep.code：Scope::MC_SWEEP_CODE</li>
+<li>sweep.map：Scope::MC_SWEEP_MAP</li>
+<li>sweep.old：Scope::MC_SWEEP_OLD</li>
+<li>incremental：Scope::MC_INCREMENTAL</li>
+<li>incremental.finalize：Scope::MC_INCREMENTAL_FINALIZE</li>
+<li>incremental.finalize.body：Scope::MC_INCREMENTAL_FINALIZE_BODY</li>
+<li>incremental.finalize.external.prologue：Scope::MC_INCREMENTAL_EXTERNAL_PROLOGUE</li>
+<li>incremental.finalize.external.epilogue：Scope::MC_INCREMENTAL_EXTERNAL_EPILOGUE</li>
+<li>incremental.sweeping：Scope::MC_INCREMENTAL_SWEEPING</li>
+<li>incremental.wrapper_prologue：Scope::MC_INCREMENTAL_WRAPPER_PROLOGUE</li>
+<li>incremental.wrapper_tracing：Scope::MC_INCREMENTAL_WRAPPER_TRACING</li>
+<li>incremental_wrapper_tracing_longest_step：incremental_marking_scopes[Scope::MC_INCREMENTAL_WRAPPER_TRACING].longest_step</li>
+<li>incremental_finalize_longest_step：incremental_marking_scopes[Scope::MC_INCREMENTAL_FINALIZE_BODY].longest_step</li>
+<li>incremental_finalize_steps_count：incremental_marking_scopes[Scope::MC_INCREMENTAL_FINALIZE_BODY].steps</li>
+<li>incremental_longest_step：incremental_marking_scopes[Scope::MC_INCREMENTAL].longest_step</li>
+<li>incremental_steps_count：incremental_marking_scopes[Scope::MC_INCREMENTAL].steps</li>
+<li><code>incremental_marking_throughput</code>：增量标记速率 bytes/ms，代码见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L787" rel="noreferrer noopener" target="_blank">方法定义</a>
+<ul>
+<li>如果有已经记录的数值，则直接返回：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L790" rel="noreferrer noopener" target="_blank">recorded_incremental_marking_speed_</a>，该值的计算见：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L776" rel="noreferrer noopener" target="_blank">方法定义</a>，调用是在：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L272" rel="noreferrer noopener" target="_blank">这里</a></li>
+<li>如果耗时记录不为0，则<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L793" rel="noreferrer noopener" target="_blank">计算赋值</a>并返回：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L412" rel="noreferrer noopener" target="_blank">incremental_marking_bytes_</a> / <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L416" rel="noreferrer noopener" target="_blank">incremental_marking_duration_</a></li>
+<li>最后有一个默认值：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L788" rel="noreferrer noopener" target="_blank">128 * KB</a></li>
+</ul>
+</li>
+<li><code>incremental_walltime_duration</code>：增量标记总耗时 ms
+<ul>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L442" rel="noreferrer noopener" target="_blank">定义</a></li>
+<li>仅当类型为 Event::INCREMENTAL_MARK_COMPACTOR 时，才会进行计算，否则默认为0</li>
+<li><a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L445" rel="noreferrer noopener" target="_blank">计算赋值</a>：<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L203" rel="noreferrer noopener" target="_blank">current_.end_time</a> - <a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.h#L421" rel="noreferrer noopener" target="_blank">incremental_marking_start_time_</a></li>
+</ul>
+</li>
+<li>total_size_before：见4.2里的相同解释</li>
+<li>total_size_after：见4.2里的相同解释</li>
+<li>holes_size_before：见4.2里的相同解释</li>
+<li>holes_size_after：见4.2里的相同解释</li>
+<li>allocated：见4.2里的相同解释</li>
+<li>promoted：见4.2里的相同解释</li>
+<li>semi_space_copied：见4.2里的相同解释</li>
+<li>nodes_died_in_new：见4.2里的相同解释</li>
+<li>nodes_copied_in_new：见4.2里的相同解释</li>
+<li>nodes_promoted：见4.2里的相同解释</li>
+<li>promotion_ratio：见4.2里的相同解释</li>
+<li>average_survival_ratio：见4.2里的相同解释</li>
+<li>promotion_rate：见4.2里的相同解释</li>
+<li>semi_space_copy_rate：见4.2里的相同解释</li>
+<li>new_space_allocation_throughput：见4.2里的相同解释</li>
+<li>context_disposal_rate：见4.2里的相同解释</li>
+<li><code>compaction_speed</code>：compacting的平均速度，bytes/ms，计算见<a href="https://github.com/v8/v8/blob/6.0.286/src/heap/gc-tracer.cc#L807" rel="noreferrer noopener" target="_blank">方法定义</a></li>
+</ul>
+<p><code>reduce_memory</code>下面的一大段老样子，都是按scope分的耗时。</p>
+<h1 id="5-资料">5. 资料</h1>
+<ul>
+<li><a href="https://github.com/aliyun-node/v8-gc-log-parser" rel="noreferrer noopener" target="_blank">aliyun-node/v8-gc-log-parser</a></li>
+<li><a href="https://github.com/dainis/node-gcstats" rel="noreferrer noopener" target="_blank">dainis/node-gcstats</a></li>
+<li><a href="https://github.com/marcominetti/node-memwatch" rel="noreferrer noopener" target="_blank">marcominetti/node-memwatch</a></li>
+<li><a href="https://zhuanlan.zhihu.com/p/27509546" rel="noreferrer noopener" target="_blank">Node.js 性能调优之内存篇(三)——memwatch-next</a></li>
+<li><a href="https://www.slideshare.net/NodejsFoundation/are-your-v8-garbage-collection-logs-speaking-to-youjoyee-cheung-alibaba-cloudalibaba-group" rel="noreferrer noopener" target="_blank">Are your v8 garbage collection logs speaking to you?Joyee Cheung -Alibaba Cloud(Alibaba Group)</a></li>
+<li><a href="https://github.com/v8/v8/tree/6.0.286" rel="noreferrer noopener" target="_blank">v8/v8 6.0.286</a></li>
+<li><a href="https://groups.google.com/forum/#!topic/v8-users/Y3aFhooU2F4" rel="noreferrer noopener" target="_blank">What is mutator?</a></li>
+</ul>
+<blockquote>
+<p>EOF</p>
+</blockquote>
+   <div class="not-prose mt-12 flex items-center gap-4 rounded-xl border border-rule bg-surface p-5 font-sans text-sm" data-pagefind-ignore> <img src="/photo.jpg" alt="Jonathan Dai" width="48" height="48" class="h-12 w-12 shrink-0 rounded-full border border-rule object-cover" loading="lazy"> <p class="text-muted"> Some tech &amp; personal blog posts ·
+<a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="font-medium text-heading underline-offset-4 hover:text-accent hover:underline"> <strong>Jonathan Dai</strong> on GitHub
+</a> </p> </div> <nav aria-label="More posts" class="not-prose mt-16 flex flex-wrap gap-4"> <a href="/posts/2018/01/node-profile/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent"> <span class="text-xs font-semibold tracking-wider text-muted uppercase"> <span aria-hidden="true">←</span> Previous
+</span> <span class="font-semibold text-heading group-hover:text-accent">Node.JS Profile</span> </a> <a href="/posts/2018/01/node-memory/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent items-end text-right"> <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+Next <span aria-hidden="true">→</span> </span> <span class="font-semibold text-heading group-hover:text-accent">Node.JS Profile 1.1 V8内存机制</span> </a> </nav> </div> </article> <aside class="hidden lg:block xl:col-start-3 xl:w-44 2xl:w-52"> <div data-toc-scroll class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-2"> <p class="mb-3 text-sm font-semibold">On this page</p> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#11-演进更新" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1 演进更新 </a> </li><li> <a href="#21-日志启用" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.1 日志启用 </a> </li><li> <a href="#22-如何runtime触发gc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.2 如何Runtime触发GC </a> </li><li> <a href="#23-常用gc-options输出效果范例" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.3 常用GC options输出效果范例 </a> </li><li> <a href="#24-gc日志图解" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.4 GC日志图解 </a> </li><li class="pl-4"> <a href="#options" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> options </a> </li><li class="pl-4"> <a href="#--trace_gc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> --trace_gc </a> </li><li class="pl-4"> <a href="#--trace_gc_nvp" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> --trace_gc_nvp </a> </li><li class="pl-4"> <a href="#--trace_gc_verbose" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> --trace_gc_verbose </a> </li><li> <a href="#31-aliyun-nodev8-gc-log-parser" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1 aliyun-node/v8-gc-log-parser </a> </li><li> <a href="#32-dainisnode-gcstats" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.2 dainis/node-gcstats </a> </li><li> <a href="#33-marcominettinode-memwatch" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.3 marcominetti/node-memwatch </a> </li><li> <a href="#34-阿里工具的辅助脚本" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.4 阿里工具的辅助脚本 </a> </li><li> <a href="#41-源码阅读指引" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.1 源码阅读指引 </a> </li><li class="pl-4"> <a href="#heaph" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> heap.h </a> </li><li class="pl-4"> <a href="#gc-tracerh" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> gc-tracer.h </a> </li><li class="pl-4"> <a href="#gc-tracercc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> gc-tracer.cc </a> </li><li class="pl-4"> <a href="#global-handlesh" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> global-handles.h </a> </li><li class="pl-4"> <a href="#global-handlescc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> global-handles.cc </a> </li><li> <a href="#42-eventscavenger" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.2 Event::SCAVENGER </a> </li><li> <a href="#43-eventminor_mark_compactor" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.3 Event::MINOR_MARK_COMPACTOR </a> </li><li> <a href="#44-eventmark_compactor--eventincremental_mark_compactor" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.4 Event::MARK_COMPACTOR &amp; Event::INCREMENTAL_MARK_COMPACTOR </a> </li> </ul> </nav> </div> </aside> </div>  </main> <footer class="mt-16 border-t border-rule pt-10 pb-20 text-sm text-muted sm:pb-12"> <div class="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-16"> <div> <a href="/" class="text-xl text-heading"><span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span></a> <p class="mt-3 text-body">Some tech &amp; personal blog posts</p> <p class="mt-1.5 text-xs text-muted">
+© 2027 Jonathan Dai. Built with
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://astro.build" target="_blank" rel="noreferrer noopener">Astro</a> &amp;
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://mermaid.js.org" target="_blank" rel="noreferrer noopener">Mermaid</a>.
+</p> </div> <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-8 sm:gap-x-16"> <div> <p id="footer-0" class="font-semibold text-heading"> Blog </p> <ul aria-labelledby="footer-0" class="mt-3 space-y-2.5"> <li> <a href="/blog/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> All posts </a> </li><li> <a href="/categories/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Categories </a> </li><li> <a href="/blog/tags/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Tags </a> </li><li> <a href="/rss.xml" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> RSS feed </a> </li> </ul> </div><div> <p id="footer-1" class="font-semibold text-heading"> Links </p> <ul aria-labelledby="footer-1" class="mt-3 space-y-2.5"> <li> <a href="/about/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> About </a> </li><li> <a href="https://github.com/agreatfool" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading" target="_blank" rel="noreferrer noopener"> GitHub </a> </li> </ul> </div> </nav> </div> </footer> </body> </html> <script type="module">function e(e){let t=e.cloneNode(!0);for(let e of t.querySelectorAll(`[aria-hidden="true"]`))e.remove();return t.textContent.trim()}(function(){let t=[...document.querySelectorAll(`nav[data-toc] a[href^="#"]`)];if(t.length===0)return;let n=e=>decodeURIComponent(e.hash.slice(1)),r=[...new Set(t.map(n))].map(e=>document.getElementById(e)).filter(e=>e!==null),i=document.querySelector(`details[data-toc-bar]`),a=i?.querySelector(`summary`),o=i?.querySelector(`[data-toc-current]`),s=o?.textContent.trim()??``,c=null,l=()=>{let i=document.documentElement,a=window.scrollY+window.innerHeight>=i.scrollHeight-2&&window.scrollY>0?r.at(-1)?.id:function(e,t){let n;for(let{id:r,top:i}of e){if(i>t)break;n=r}return n}(r.map(e=>({id:e.id,top:e.getBoundingClientRect().top})),96);if(a===c)return;c=a;let l=``;for(let r of t)if(n(r)===a){r.setAttribute(`aria-current`,`true`),l=e(r);let t=r.closest(`[data-toc-scroll]`);if(t&&t.scrollHeight>t.clientHeight){let e=t.getBoundingClientRect(),n=r.getBoundingClientRect();if(n.top<e.top+48||n.bottom>e.bottom-48){let r=t.scrollTop+(n.top-e.top)-t.clientHeight/2+n.height/2;t.scrollTo({top:Math.max(0,r),behavior:`smooth`})}}}else r.removeAttribute(`aria-current`);o&&(o.textContent=l||s)},u=!1,d=()=>{u||(u=!0,requestAnimationFrame(()=>{u=!1,l()}))};window.addEventListener(`scroll`,d,{passive:!0}),window.addEventListener(`resize`,d,{passive:!0}),typeof ResizeObserver<`u`&&new ResizeObserver(d).observe(document.body),l(),i&&(i.addEventListener(`click`,e=>{e.target instanceof Element&&e.target.closest(`a[href^="#"]`)&&(i.open=!1)}),i.addEventListener(`keydown`,e=>{e.key===`Escape`&&i.open&&(i.open=!1,a?.focus())}),document.addEventListener(`click`,e=>{i.open&&e.target instanceof Node&&!i.contains(e.target)&&(i.open=!1)}))})();</script>

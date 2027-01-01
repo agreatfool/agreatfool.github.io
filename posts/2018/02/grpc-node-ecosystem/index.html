@@ -1,0 +1,403 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="1. 前言 gRPC是谷歌出品的一个RPC库，从使用上来说，大厂的技术实力和维护保障还是比较有说服力的，因此选择这个技术投入生产的技术人还不少。gRPC作为一款跨语言的技术栈，各语言都有针对性的客户端实现，也包含了JavaScript。因此各语言各自的实现及技术生态都不尽相同。…"><title>探讨gRPC的Node技术生态及实现工具 · Xenojoshua</title><link rel="canonical" href="https://xenojoshua.com/posts/2018/02/grpc-node-ecosystem/"><meta property="og:type" content="article"><meta property="article:published_time" content="2018-02-06T00:00:00.000Z"><meta property="article:tag" content="JavaScript"><meta property="article:tag" content="gRPC"><meta property="article:tag" content="Protobuf"><meta property="article:tag" content="TypeScript"><meta property="og:url" content="https://xenojoshua.com/posts/2018/02/grpc-node-ecosystem/"><meta property="og:site_name" content="Xenojoshua"><meta property="og:title" content="探讨gRPC的Node技术生态及实现工具"><meta property="og:description" content="1. 前言 gRPC是谷歌出品的一个RPC库，从使用上来说，大厂的技术实力和维护保障还是比较有说服力的，因此选择这个技术投入生产的技术人还不少。gRPC作为一款跨语言的技术栈，各语言都有针对性的客户端实现，也包含了JavaScript。因此各语言各自的实现及技术生态都不尽相同。…"><meta property="og:image" content="https://xenojoshua.com/media/default-social-image.jpg"><meta property="og:image:alt" content="探讨gRPC的Node技术生态及实现工具"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Xenojoshua RSS" href="/rss.xml"><script async src="https://www.googletagmanager.com/gtag/js?id=G-FHVTN0K4SH"></script><script>(function(){const gaId = "G-FHVTN0K4SH";
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          })();</script> <script>
+  const lightModePref = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Storage can be blocked (privacy settings, sandboxed frames); fall back to the system theme
+  // rather than letting an exception stop this script.
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  }
+
+  function getUserPref() {
+    return getStoredTheme() || (lightModePref.matches ? 'light' : 'dark');
+  }
+
+  function setTheme(newTheme) {
+    if (newTheme !== 'light' && newTheme !== 'dark') {
+      return console.warn(
+        `Invalid theme value '${newTheme}' received. Expected 'light' or 'dark'.`,
+      );
+    }
+
+    const root = document.documentElement;
+
+    // root already set to newTheme, exit early
+    if (newTheme === root.getAttribute('data-theme')) {
+      return;
+    }
+
+    root.setAttribute('data-theme', newTheme);
+  }
+
+  // initial setup
+  setTheme(getUserPref());
+
+  // listen for pageshow event, browser restored page from bfcache
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      setTheme(getUserPref());
+    }
+  });
+
+  // listen for theme-change custom event, fired by src/components/ThemeToggle.astro
+  // Only the toggle saves a theme, so visitors who never use it keep following their system.
+  document.addEventListener('theme-change', (e) => {
+    setTheme(e.detail.theme);
+    try {
+      localStorage.setItem('theme', e.detail.theme);
+    } catch {
+      // Not saved; the choice lasts until the next page load.
+    }
+  });
+
+  // listen for prefers-color-scheme change.
+  lightModePref.addEventListener('change', (e) => {
+    if (!getStoredTheme()) {
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+  });
+</script><style>:root{--mermaid-page:#fff;--mermaid-text:#2b2e33;--mermaid-line:#566066;--mermaid-node:#f3eef7;--mermaid-accent:#c24c66;--mermaid-secondary:#e7f1ec;--mermaid-secondary-border:#5d8682;--mermaid-tertiary:#f5f5f8;--mermaid-tertiary-border:#5d8682;--mermaid-edge-label:#f5f5f8;--mermaid-cluster:#f0f0f4;--mermaid-cluster-title:#b3405f;--mermaid-band:#f5f5f8;--mermaid-band-alt:#fff;--mermaid-grid:#d5d8dc;--mermaid-done:#e4e6ea;--mermaid-done-border:#8b949b;--mermaid-active-border:#2f7f78;--mermaid-critical:#f8dcd6;--mermaid-critical-border:#c0392b;--mermaid-excluded:#eceef1;--mermaid-today:#c24c66;--mermaid-note:#fdf1dc;--mermaid-row-odd:#fff;--mermaid-row-even:#f5f5f8;--mermaid-series-0:#c24c66;--mermaid-series-1:#2f7f78;--mermaid-series-2:#ac641b;--mermaid-series-3:#4c63b6;--mermaid-series-4:#8a4fb0;--mermaid-series-5:#2c844b;--mermaid-series-6:#b5477f;--mermaid-series-7:#5f6670;--mermaid-on-series:#fff}html[data-theme=dark]{--mermaid-page:#18181b;--mermaid-text:#d3d6db;--mermaid-line:#9aa4ac;--mermaid-node:#2b2f37;--mermaid-accent:#5dc49b;--mermaid-secondary:#2f3a39;--mermaid-secondary-border:#db8ab0;--mermaid-tertiary:#262b33;--mermaid-tertiary-border:#5dc49b;--mermaid-edge-label:#22262e;--mermaid-cluster:#262b33;--mermaid-cluster-title:#5dc49b;--mermaid-band:#22262e;--mermaid-band-alt:#1b1e24;--mermaid-grid:#3a4048;--mermaid-done:#3a4048;--mermaid-done-border:#9aa4ac;--mermaid-active-border:#5dc49b;--mermaid-critical:#4a2a2d;--mermaid-critical-border:#f08f7f;--mermaid-excluded:#2b2f37;--mermaid-today:#f08f7f;--mermaid-note:#3b3424;--mermaid-row-odd:#22262e;--mermaid-row-even:#2b2f37;--mermaid-series-0:#5dc49b;--mermaid-series-1:#db8ab0;--mermaid-series-2:#e0b45c;--mermaid-series-3:#7fa8f0;--mermaid-series-4:#b996e6;--mermaid-series-5:#6cc4d4;--mermaid-series-6:#f08f7f;--mermaid-series-7:#a3aab2;--mermaid-on-series:#1b1e24}
+</style><link rel="stylesheet" href="/_astro/_..DlQOX1Vi.css"><link rel="stylesheet" href="/_astro/Base.Bnmk32U1.css"><script type="module" src="/_astro/page.CEza4sd5.js"></script></head> <body class="mx-auto flex min-h-screen max-w-3xl flex-col bg-page px-4 text-body antialiased lg:max-w-5xl"> <a href="#main" class="sr-only rounded bg-surface px-3 py-2 font-medium text-heading focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">Skip to content</a> <header class="py-4 lg:py-6"> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.V5f-U7yv.js"></script><script type="module">var e=()=>document.documentElement.getAttribute(`data-theme`)===`dark`,t=class extends HTMLElement{#e=null;#t=null;connectedCallback(){queueMicrotask(()=>{let t=this.querySelector(`button`);if(t){t.setAttribute(`role`,`switch`),t.setAttribute(`aria-checked`,String(e())),this.#t=new MutationObserver(()=>{t.setAttribute(`aria-checked`,String(e()))}),this.#t.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),this.#e=new AbortController;let{signal:n}=this.#e;t.addEventListener(`click`,()=>{let n=new CustomEvent(`theme-change`,{detail:{theme:e()?`light`:`dark`}});document.dispatchEvent(n),t.removeAttribute(`data-preview`)},{signal:n}),t.addEventListener(`pointerenter`,e=>{e.pointerType!==`touch`&&t.setAttribute(`data-preview`,``)},{signal:n}),t.addEventListener(`pointerleave`,()=>t.removeAttribute(`data-preview`),{signal:n})}else console.warn(`Theme Toggle: No button found`)})}disconnectedCallback(){this.#t?.disconnect(),this.#t=null,this.#e?.abort(),this.#e=null}};customElements.define(`theme-toggle`,t);</script><site-menu class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-4 lg:gap-x-6"> <a href="/" class="mr-auto flex min-h-9 items-center text-xl text-heading sm:text-2xl"> <span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span> </a> <nav id="site-nav" aria-label="Site" class="order-last w-full lg:order-none lg:w-auto"> <ul class="flex flex-wrap gap-x-7 gap-y-1 text-sm font-medium max-lg:mt-2 max-lg:flex-col max-lg:gap-y-0 max-lg:border-y max-lg:border-rule max-lg:py-2 max-lg:text-base"> <li> <a href="/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Home </a> </li><li> <a href="/blog/" aria-current="true" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Blog </a> </li><li> <a href="/categories/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Categories </a> </li><li> <a href="/blog/tags/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Tags </a> </li><li> <a href="/about/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> About </a> </li> <li> <a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 py-1 text-muted hover:text-accent max-lg:py-2.5"> <svg aria-hidden="true" focusable="false" class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.56 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path> </svg> <span class="lg:sr-only">GitHub</span> </a> </li> </ul> </nav> <button aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" class="search-open" id="search-open" type="button"> <svg aria-hidden="true" class="search-open-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- The word is only for assistive tech. The key shows where there's a mouse and room. --> <span class="search-open-name">Search</span><kbd class="search-open-key" aria-hidden="true">⌘K</kbd> </button> <!-- Inline, so that the key is right before the button is first drawn, and the header never shifts. --> <script>
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+    const key = document.querySelector('.search-open-key');
+    key.textContent = 'Ctrl K';
+    key.classList.add('is-long');
+  }
+</script> <dialog aria-labelledby="search-name" class="search-dialog" id="search-dialog"> <h2 class="sr-only" id="search-name">Search</h2> <form class="search-bar" role="search"> <svg aria-hidden="true" class="search-field-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- Not type="search", where Escape clears the text in some browsers and closes in others. --> <input aria-describedby="search-status" aria-label="Search" autocapitalize="off" autocomplete="off" autocorrect="off" class="search-input" data-1p-ignore enterkeyhint="search" id="search-input" inputmode="search" placeholder="Search" role="searchbox" spellcheck="false" type="text"> <button class="search-close" id="search-close" type="button"> <span class="sr-only">Close search</span> <!-- One of these shows: the key where there's a mouse and a wide window, else the X. --> <kbd>Esc</kbd> <svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24"> <path d="M6 18L18 6M6 6l12 12"></path> </svg> </button> </form> <div class="search-body" id="search-body"> <p class="search-status" id="search-status" role="status"></p> <!-- With a mouse, search.ts makes this a listbox, with "Show more" as its last option. --> <div id="search-list"> <ul class="search-hits" id="search-hits" role="list"></ul> <button class="search-more" hidden id="search-more" type="button"></button> </div> <nav aria-labelledby="search-pages-name" class="search-pages" id="search-pages"> <p class="search-pages-name" id="search-pages-name">Pages</p> <ul role="list"> <li> <a href="/posts/2022/09/workout/">轻量级健身综合入门指引</a> </li><li> <a href="/posts/2020/03/japanese/">日语自学笔记</a> </li><li> <a href="/posts/2018/01/node-v8-gc/">Node.JS Profile 1.2 V8 GC详解</a> </li><li> <a href="/posts/2016/11/mobile-reverse-code-engineering/">移动应用逆向工程</a> </li><li> <a href="/blog/">All Posts (Blog)</a> </li><li> <a href="/categories/">Categories</a> </li><li> <a href="/blog/tags/">Tags</a> </li> </ul> </nav> </div> <!-- Where there's a mouse and room, this line has the close button, in place of the one above. --> <div class="search-keys" id="search-keys"> <!-- The keys are drawn, because a font puts ↵ higher than ↑ and ↓. --><p aria-hidden="true" class="search-hints"> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,19 12,5"></polyline> <polyline points="6,11 12,5 18,11"></polyline> </svg></kbd><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,5 12,19"></polyline> <polyline points="6,13 12,19 18,13"></polyline> </svg></kbd></span>to move
+</span> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="19,6 19,13 5,13"></polyline> <polyline points="10,8 5,13 10,18"></polyline> </svg></kbd></span>to open
+</span> </p> <button class="search-keys-close" id="search-keys-close" type="button"> <kbd>Esc</kbd> to close
+</button> </div> </dialog> <button type="button" aria-controls="site-nav" class="group h-9 w-9 cursor-pointer p-1.5 hover:text-accent lg:hidden" hidden> <span class="sr-only">Menu</span> <svg aria-hidden="true" focusable="false" class="h-6 w-6 group-aria-expanded:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M4 7h16M4 12h16M4 17h16"></path> </svg> <svg aria-hidden="true" focusable="false" class="hidden h-6 w-6 group-aria-expanded:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M6 6l12 12M18 6L6 18"></path> </svg> </button> <span aria-hidden="true" class="hidden h-5 w-px bg-rule lg:block"></span> <theme-toggle data-astro-cid-l6lhmie6="true"> <button class="relative h-9 w-9 cursor-pointer" type="button" data-astro-cid-l6lhmie6> <span class="sr-only" data-astro-cid-l6lhmie6>Dark Theme</span> <svg aria-hidden="true" class="absolute inset-1 h-7 w-7" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" data-astro-cid-l6lhmie6> <defs data-astro-cid-l6lhmie6>  <mask id="theme-disc-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <rect x="-6" y="-6" width="36" height="36" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></rect> <circle class="shadow" cx="17.5" cy="8.5" r="6.75" fill="#000" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> <mask id="theme-shadow-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <circle class="disc-area" cx="12" cy="12" r="9.75" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> </defs> <g mask="url(#theme-disc-1)" data-astro-cid-l6lhmie6> <circle class="disc" cx="12" cy="12" r="9" data-astro-cid-l6lhmie6></circle> </g> <g mask="url(#theme-shadow-1)" data-astro-cid-l6lhmie6> <circle class="shadow" cx="17.5" cy="8.5" r="7.5" data-astro-cid-l6lhmie6></circle> </g> <path class="rays" d="M22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1" data-astro-cid-l6lhmie6></path> <path class="star" d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" data-astro-cid-l6lhmie6></path> <path class="star" d="M19 11h2m-1 -1v2" data-astro-cid-l6lhmie6></path> </svg> </button> </theme-toggle> </site-menu> </header><script type="module">var e=class extends HTMLElement{#e=null;#t=()=>this.#i(!this.hasAttribute(`data-open`));#n=e=>{e.key===`Escape`&&this.hasAttribute(`data-open`)&&(this.#i(!1),this.#e?.focus())};connectedCallback(){queueMicrotask(()=>this.#r())}#r(){this.isConnected&&(this.#e=this.querySelector(`button[aria-controls]`),this.#e?(this.#e.hidden=!1,this.#e.setAttribute(`aria-expanded`,`false`),this.setAttribute(`data-enhanced`,``),this.#e.addEventListener(`click`,this.#t),this.addEventListener(`keydown`,this.#n)):console.warn(`Site Menu: No button[aria-controls] found`))}disconnectedCallback(){this.#e?.removeEventListener(`click`,this.#t),this.removeEventListener(`keydown`,this.#n),this.#e=null}#i(e){this.toggleAttribute(`data-open`,e),this.#e?.setAttribute(`aria-expanded`,String(e))}};customElements.define(`site-menu`,e);</script> <button type="button" data-back-to-top class="invisible fixed right-4 bottom-4 z-30 flex h-12 w-12 translate-y-2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-accent bg-page text-accent opacity-0 transition-[opacity,translate,visibility,background-color,color] duration-200 hover:bg-accent hover:text-on-accent data-show:visible data-show:translate-y-0 data-show:opacity-100 motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden"> <span class="sr-only">Back to top</span> <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19V5M6 11l6-6 6 6"></path> </svg> </button><script type="module">var e=document.querySelector(`[data-back-to-top]`),t=document.querySelector(`header`);e&&t&&(new IntersectionObserver(([t])=>{e.toggleAttribute(`data-show`,!t?.isIntersecting)}).observe(t),e.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})}));</script> <main id="main" tabindex="-1" class="w-full flex-1 py-6 focus:outline-none"> <div class="lg:grid lg:gap-10 lg:grid-cols-[minmax(0,1fr)_13rem] xl:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]">  <article class="prose md:prose-lg prose-code:before:content-none prose-code:after:content-none max-w-none min-w-0 xl:col-start-2" data-pagefind-body data-pagefind-meta="description[data-description]" data-description="1. 前言 gRPC是谷歌出品的一个RPC库，从使用上来说，大厂的技术实力和维护保障还是比较有说服力的，因此选择这个技术投入生产的技术人还不少。gRPC作为一款跨语言的技术栈，各语言都有针对性的客户端实现，也包含了JavaScript。因此各语言各自的实现及技术生态都不尽相同。…"> <details data-toc-bar data-pagefind-ignore class="toc-bar group not-prose lg:hidden"> <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm [&amp;::-webkit-details-marker]:hidden">  <span data-toc-current class="min-w-0 truncate font-medium"> 探讨gRPC的Node技术生态及实现工具 </span> <span class="inline-flex shrink-0 items-center gap-1.5 text-muted group-open:text-heading">
+On this page
+<svg aria-hidden="true" focusable="false" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"> <path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path> </svg> </span> </summary> <div class="toc-bar-panel"> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#31-代码库拆分的问题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1 代码库拆分的问题 </a> </li><li> <a href="#32-生态功能点支持" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.2 生态功能点支持 </a> </li><li> <a href="#33-grpc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.3 grpc </a> </li><li> <a href="#34-grpc-tools" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.4 grpc-tools </a> </li><li> <a href="#35-技术问题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.5 技术问题 </a> </li><li> <a href="#41-生态功能点支持" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.1 生态功能点支持 </a> </li><li> <a href="#42-技术问题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.2 技术问题 </a> </li><li> <a href="#51-生态功能点支持" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.1 生态功能点支持 </a> </li> </ul> </nav> </div> </details>   <p class="not-prose mb-3 text-sm font-semibold tracking-wider uppercase"> <a href="/blog/" class="text-accent hover:underline"> <span aria-hidden="true">←</span> Blog </a> </p> <h1 class="mb-2 text-3xl font-bold">探讨gRPC的Node技术生态及实现工具</h1> <p class="mb-6 max-w-3xl text-muted" data-pagefind-ignore>1. 前言 gRPC是谷歌出品的一个RPC库，从使用上来说，大厂的技术实力和维护保障还是比较有说服力的，因此选择这个技术投入生产的技术人还不少。gRPC作为一款跨语言的技术栈，各语言都有针对性的客户端实现，也包含了JavaScript。因此各语言各自的实现及技术生态都不尽相同。…</p>  <div class="not-prose mb-8 border-b border-rule pb-6 text-sm text-muted" data-pagefind-ignore> <p class="overflow-hidden font-sans"> <span class="-ml-4 flex flex-wrap items-center gap-y-1"> <span class="relative flex items-center gap-2 pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span>  <time datetime="2018-02-06">2018/2/6</time> </span> <span class="relative pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span> <a href="/categories/javascript/" class="font-medium text-accent underline-offset-4 hover:underline"> JavaScript </a> </span>   </span> </p> <ul aria-label="Tags" class="not-prose mt-3 flex flex-wrap gap-2"> <li class="relative z-10 flex"> <a href="/blog/tags/javascript/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> JavaScript </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/grpc/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> gRPC </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/protobuf/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Protobuf </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/typescript/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> TypeScript </a> </li> </ul> </div>   <div id="page-text" class="contents">   <h1 id="1-前言">1. 前言</h1>
+<p><a href="https://grpc.io/docs/" rel="noreferrer noopener" target="_blank">gRPC</a>是谷歌出品的一个RPC库，从使用上来说，大厂的技术实力和维护保障还是比较有说服力的，因此选择这个技术投入生产的技术人还不少。gRPC作为一款跨语言的技术栈，各语言都有针对性的客户端实现，也包含了JavaScript。因此各语言各自的实现及技术生态都不尽相同。</p>
+<p>本文的主旨是就现在gRPC的Node技术生态进行简单的介绍及实际工具选择进行分析。</p>
+<h1 id="2-grpc生态技术点">2. gRPC生态技术点</h1>
+<p>首先简单看一下，如果要构成一个高自动化程度的gRPC技术生态需要哪些技术点：</p>
+<ul>
+<li>A. 使用proto定义文件解决所有的消息及数据结构的定义（Protobuf官方支持）</li>
+<li>B. 使用proto定义文件解决所有的RPC输入输出定义（Protobuf对gRPC的官方支持）</li>
+<li>C. 使用proto定义文件解决所有的HTTP Gateway输入输出定义（官方不支持，需第三方实现）</li>
+<li>D. 能根据proto定义输出对外的说明文档，含数据模型及API接口（官方不支持，需第三方实现）</li>
+<li>E. 能根据proto定义产生静态JS源代码文件（官方支持，且也有不错的第三方实现）</li>
+<li>F. 能根据proto定义产生JS源代码对应的TypeScript定义（官方不支持，需要第三方实现）</li>
+</ul>
+<p>这样就做到了程序员只需要定义一份proto文件，然后所有的：</p>
+<ul>
+<li>数据模型代码</li>
+<li>RPC接口代码</li>
+<li>Gateway接口代码</li>
+<li>代码对应的TypeScript定义</li>
+<li>文档</li>
+</ul>
+<p>都能够自动生成，然后程序员只需要专注在自己的业务代码上即可。</p>
+<p>RPC生态中列出的几点需求点，现在主要有几个工具可以作为解决方案（暂且先不论文档和Gateway等功能）。下面主要过一下这几个工具。</p>
+<h1 id="3-grpcgrpc-node">3. <a href="https://github.com/grpc/grpc-node" rel="noreferrer noopener" target="_blank">grpc/grpc-node</a></h1>
+<p>grpc官方的支持库。文档极度匮乏，这个库其实是一个集合类型的东西，不算是真正意义上的很清晰的项目代码库。里面有意义的主要是两个：</p>
+<ul>
+<li>grpc：
+<ul>
+<li><a href="https://www.npmjs.com/package/grpc" rel="noreferrer noopener" target="_blank">npm</a></li>
+<li><a href="https://github.com/grpc/grpc-node/tree/master/packages/grpc-js-core/src" rel="noreferrer noopener" target="_blank">JS源码</a></li>
+<li><a href="https://github.com/grpc/grpc-node/tree/master/packages/grpc-native-core" rel="noreferrer noopener" target="_blank">C语言Addone源码</a></li>
+<li>Node的gRPC实现，其实是一个基于Node的C++ Addone，在Node下要用gRPC就一定要装这个库。但也正由于是Addone形式，导致很多需要深入查看的地方查到后面都发现是桥接代码，并没有真正的JS实现代码。在debug和深入研究的时候容易出现障碍，有时候不得不去看C++的源码。</li>
+</ul>
+</li>
+<li>grpc-tools：
+<ul>
+<li><a href="https://www.npmjs.com/package/grpc-tools" rel="noreferrer noopener" target="_blank">npm</a></li>
+<li><a href="https://github.com/grpc/grpc-node/tree/master/packages/grpc-tools" rel="noreferrer noopener" target="_blank">源码</a></li>
+<li>gRPC官方的工具，其实就是个代码生成插件，用在protoc命令行执行的时候</li>
+</ul>
+</li>
+</ul>
+<h2 id="31-代码库拆分的问题">3.1 代码库拆分的问题</h2>
+<p>Node的gRPC代码之前是放在gRPC主库里面的，但在后面的版本中分离了出来，这里可能会有部分资料的分裂和资源难以查找的问题，因此这里单独列一个段落对这块进行描述。</p>
+<p>这个库作为Node的gRPC主库单独分离出来是在grpc的1.7.0版本之后，查看：<a href="https://github.com/grpc/grpc/releases/tag/v1.7.0" rel="noreferrer noopener" target="_blank">grpc release 1.7.0</a>。之前两者是放在同一个git库里的。</p>
+<p>所以在<a href="https://github.com/grpc/grpc-node" rel="noreferrer noopener" target="_blank">grpc/grpc-node</a>这个库的<a href="https://github.com/grpc/grpc-node/releases" rel="noreferrer noopener" target="_blank">release</a>里你是找不到1.7.0之前的版本的。</p>
+<p>但供Node使用的npm上的grpc安装包则一直是这一个库，没有改动，可以放心使用。查看历史版本可以使用命令：</p>
+<blockquote>
+<p>npm view grpc time</p>
+</blockquote>
+<p>部分老版本的grpc在npm上存在，但实际安装可能会有编译，可以参考<a href="https://github.com/grpc/grpc-node/tree/master/packages/grpc-native-core" rel="noreferrer noopener" target="_blank">这篇文档</a>从源码开始安装。</p>
+<h2 id="32-生态功能点支持">3.2 生态功能点支持</h2>
+<div class="table-scroll" role="group" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: left">功能</th>
+<th style="text-align: center">支持与否</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left">消息及数据结构的定义</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">RPC输入输出定义</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">Gateway输入输出定义</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">说明文档生成</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">JS代码生成</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">TS代码生成</td>
+<td style="text-align: center">X</td>
+</tr>
+</tbody>
+</table></div>
+<br/>
+可以看到这套技术解决方案除了最核心的技术点之外，外围周边的东西都是不支持的。从现在官方对核心那块的研发支持的度上来说，就不难理解为什么很有用的外围技术点就更加没有支持了。
+<h2 id="33-grpc">3.3 grpc</h2>
+<p>教程文档可以在<a href="https://grpc.io/docs/tutorials/basic/node.html" rel="noreferrer noopener" target="_blank">这里</a>找到。比较有价值的sample基本上都在代码文件的文件夹里。</p>
+<blockquote>
+<p>$ git clone -b v1.9.x <a href="https://github.com/grpc/grpc" rel="noreferrer noopener" target="_blank">https://github.com/grpc/grpc</a><br>
+$ cd grpc<br>
+$ cd examples/node</p>
+</blockquote>
+<p>从这里就可以看出来拆分还是不彻底，库和文档主要部分都拆开了，但示例代码居然仍旧在grpc库里。</p>
+<h2 id="34-grpc-tools">3.4 grpc-tools</h2>
+<p>grpc-tools没有README入口文档。使用文档放在一个很幺二三的角落：<a href="https://github.com/grpc/grpc/blob/master/examples/node/static_codegen/README.md" rel="noreferrer noopener" target="_blank">grpc/examples/node/static_codegen/README.md</a></p>
+<p>e.g</p>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.761lg.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">cd</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">../../protos</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">npm</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">install</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">-g</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">grpc-tools</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">grpc_tools_node_protoc</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">--js_out=import_style=commonjs,binary:../node/static_codegen/</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">--grpc_out=../node/static_codegen</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">--plugin=protoc-gen-grpc=</span><span style="--0:#A0A0AB;--1:#55606E">`</span><span style="--0:#5FD4B3;--1:#0B7568">which</span><span style="--0:#F2C56B;--1:#8A5200"> </span><span style="--0:#E4E4E7;--1:#1F2937">grpc_tools_node_protoc_plugin</span><span style="--0:#A0A0AB;--1:#55606E">`</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#5FD4B3;--1:#0B7568">helloworld.proto</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">grpc_tools_node_protoc</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">--js_out=import_style=commonjs,binary:../node/static_codegen/route_guide/</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">--grpc_out=../node/static_codegen/route_guide/</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">--plugin=protoc-gen-grpc=</span><span style="--0:#A0A0AB;--1:#55606E">`</span><span style="--0:#5FD4B3;--1:#0B7568">which</span><span style="--0:#F2C56B;--1:#8A5200"> </span><span style="--0:#E4E4E7;--1:#1F2937">grpc_tools_node_protoc_plugin</span><span style="--0:#A0A0AB;--1:#55606E">`</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#5FD4B3;--1:#0B7568">route_guide.proto</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="cd ../../protosnpm install -g grpc-toolsgrpc_tools_node_protoc --js_out=import_style=commonjs,binary:../node/static_codegen/ --grpc_out=../node/static_codegen --plugin=protoc-gen-grpc=&#x60;which grpc_tools_node_protoc_plugin&#x60; helloworld.protogrpc_tools_node_protoc --js_out=import_style=commonjs,binary:../node/static_codegen/route_guide/ --grpc_out=../node/static_codegen/route_guide/ --plugin=protoc-gen-grpc=&#x60;which grpc_tools_node_protoc_plugin&#x60; route_guide.proto"><div></div></button></div></figure></div>
+<p>生成的代码范例如下：</p>
+<ul>
+<li><a href="https://gist.github.com/agreatfool/5e3a41052c6dd2f6d04b30901fc0269b" rel="noreferrer noopener" target="_blank">范例proto文件</a></li>
+<li><a href="https://gist.github.com/agreatfool/97d87bfe2ea6e2d2db209fc278b17ef7" rel="noreferrer noopener" target="_blank">生成的代码文件</a>，请忽略<code>d.ts</code>文件，这些代码文件是别的工具生成的</li>
+</ul>
+<h2 id="35-技术问题">3.5 技术问题</h2>
+<p>官方的这套grpc-node解决方案有几个问题还是比较麻烦的，最主要的有几点：</p>
+<ul>
+<li>使用grpc-tools工具生成出来的JS代码：
+<ul>
+<li>语法上非常古老，还是上个世代的JS语法，实在不能说是很好的使用体验，和现在的现代化JS项目格格不入</li>
+<li>虽然是JS代码，但囿于grpc整体的设计，生成出来的代码语言特性上更接近Java和C++，而不是JS</li>
+</ul>
+</li>
+<li>运行时使用的<a href="https://github.com/grpc/grpc-node/tree/master/packages/grpc-native-core/src" rel="noreferrer noopener" target="_blank">grpc的js代码</a>
+<ul>
+<li>语法上非常古老，还是上个世代的JS语法，实在不能说是很好的使用体验，和现在的现代化JS项目格格不入</li>
+<li>其实就是包裹在C++Addone上的一层桥接，在需要debug的时候各种看不懂，还需要去研究C++源码</li>
+</ul>
+</li>
+<li>异步调用的处理：
+<ul>
+<li>囿于grpc的消息处理设计，async/await、甚至退一步说 Promise，在grpc现在的JS代码中都是无法使用的</li>
+<li>早的有<a href="https://github.com/grpc/grpc/issues/8592" rel="noreferrer noopener" target="_blank">[Features] Node client support Promise</a>进行过讨论，无疾而终</li>
+<li>近一点的也有<a href="https://github.com/grpc/grpc-node/issues/54" rel="noreferrer noopener" target="_blank">[NodeJS] Promises and async/await</a>进行过类似话题的讨论，但也没有结论。在这个帖子里，官方人员也解释了设计上的难点</li>
+<li>当然也有第三方的库尝试解决这个问题，<a href="https://github.com/bojand/grpc-caller" rel="noreferrer noopener" target="_blank">bojand/grpc-caller</a>就是一个，但始终也只是个玩具</li>
+</ul>
+</li>
+</ul>
+<p>主要的问题还是在于更新的支持力度上，代码版本过于古早，技术上需要发点力才能解决的异步处理等等，都没有推进。现在的状态就是，能用，但离理想状态还太遥远。特别是生成出来的JS代码以及grpc的JS代码还不支持TS定义（生成），在TS使用者眼里看来，简直完全等于不可用了。</p>
+<p>不过好在新的纯JS实现的<a href="https://github.com/grpc/grpc-node/tree/master/packages/grpc-js-core/src" rel="noreferrer noopener" target="_blank">JS源码</a>（研发中），让人对未来抱有期待。此外，1.7.0版本之后官方也带了grpc自身的JS的TS定义，总算是可以用了。我这边也研发了一个<a href="https://github.com/agreatfool/grpc_tools_node_protoc_ts" rel="noreferrer noopener" target="_blank">protoc的插件</a>，帮助生成被生成出来的JS那份的TS定义，算是圆上了生态。</p>
+<h1 id="4-protobufjs">4. <a href="https://github.com/dcodeIO/protobuf.js" rel="noreferrer noopener" target="_blank">protobuf.js</a></h1>
+<p>这是一款第三方制作的开源Protobuf解析库，需要注意的是，这个库的偏向是<code>面向Protobuf</code>，它主要服务的是Protobuf的解析，以及对应protobuf的JS代码生成，RPC并不是它的主要方向。</p>
+<p>资源：</p>
+<ul>
+<li><a href="https://www.npmjs.com/package/protobufjs" rel="noreferrer noopener" target="_blank">npm</a></li>
+<li><a href="https://github.com/dcodeIO/ProtoBuf.js" rel="noreferrer noopener" target="_blank">源码</a></li>
+</ul>
+<p>教程文档直接看官方的README文档就差不多了，写得非常好，grpc官方的文档和它完全不能比。</p>
+<p>需要注意的主要是用来代码生成的命令行工具的教程，官方文档：<a href="ttps://github.com/dcodeIO/protobuf.js#command-line">Command line</a></p>
+<p>生成出来的代码和grpc-tools有很大差别，可以比对查看下：</p>
+<ul>
+<li><a href="https://gist.github.com/agreatfool/5e3a41052c6dd2f6d04b30901fc0269b" rel="noreferrer noopener" target="_blank">范例proto文件</a></li>
+<li><a href="https://gist.github.com/agreatfool/5c49dad4f3360d4b49895232c8a24347" rel="noreferrer noopener" target="_blank">生成的代码文件</a></li>
+<li><a href="https://gist.github.com/agreatfool/97d87bfe2ea6e2d2db209fc278b17ef7" rel="noreferrer noopener" target="_blank">grpc生成的代码文件</a>，请忽略<code>d.ts</code>文件，这些代码文件是别的工具生成的</li>
+</ul>
+<p>生成出来的代码文件是一个大而全的<code>compiled.js</code>，此外<code>int64</code>类型转换成了它自己的一个子工具库<a href="https://github.com/dcodeIO/long.js" rel="noreferrer noopener" target="_blank">dcodeIO/long.js</a>需要注意。</p>
+<h2 id="41-生态功能点支持">4.1 生态功能点支持</h2>
+<div class="table-scroll" role="group" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: left">功能</th>
+<th style="text-align: center">支持与否</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left">消息及数据结构的定义</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">RPC输入输出定义</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">Gateway输入输出定义</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">说明文档生成</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">JS代码生成</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">TS代码生成</td>
+<td style="text-align: center">√</td>
+</tr>
+</tbody>
+</table></div>
+<br/>
+这套技术解决方案相比官方的grpc方案，多了一个TypeScript支持。且，其代码生成都是基于ES6最新的语言规范支持，对于最新的JS和TS开发者来说都非常友好。而且接口设计上也`更JS`：
+<ul>
+<li>所有的对象 attributes 都是使用 getter 和 setter 进行访问的，而不是类Java那种的 setXXX、getXXX</li>
+<li>对象的创建可以直接使用<code>create(object)</code>的方式来进行，代码上简化不少，不会有grpc官方的 let xxx = new XXX；接着一串 xxx.setXXX</li>
+</ul>
+<p>总而言之，无论是看还是写，都比官方的代码要好上不止一点。</p>
+<p>虽然Gateway和文档的生成仍旧不支持，当然这是基于它的定位，这部分本来就不在它的涉足范围内。</p>
+<h2 id="42-技术问题">4.2 技术问题</h2>
+<p>这里说的技术问题说实在的也不能说是<code>问题</code>，主要是基于当前Topic的<code>gRPC</code>这个基准而产生的使用上的问题。问题来自我介绍这个库时候一开始说的，它是<code>面向Protobuf</code>，而不是<code>gRPC</code>。因此在设计上，这个库给予使用者选择rpc框架的自由，代码中的rpc部分只给出了接口，实现部分需要自己处理。</p>
+<p>因此如果你是一个gRPC的用户，根本不考虑其他的库的话，那么使用Protobuf.js需要额外付出劳力对这块进行整合。</p>
+<p>官方的rpc使用教程在：<a href="https://github.com/dcodeIO/protobuf.js#using-services" rel="noreferrer noopener" target="_blank">Using services</a>
+官方的范例代码在：<a href="https://github.com/dcodeIO/protobuf.js/blob/master/examples/streaming-rpc.js" rel="noreferrer noopener" target="_blank">examples/streaming-rpc.js</a></p>
+<p>可能是因为最新的版本出来时间还不久，关于如何在Protobuf.js里集成使用rpc的讨论非常非常少，简单搜了一圈，基本上没有官方的，或者三方的gRPC整合教程，如果要使用的话，可以预期会有大量的时间投入。这基本上能算是协同Protobuf.js组建gRPC生态的最大问题了。</p>
+<p>这里还有一个设计相关的讨论帖：<a href="https://github.com/dcodeIO/protobuf.js/issues/529" rel="noreferrer noopener" target="_blank">Streaming RPCs / GRPC Compatibility</a></p>
+<h1 id="5-grpc-gateway">5. <a href="https://github.com/grpc-ecosystem/grpc-gateway" rel="noreferrer noopener" target="_blank">grpc-gateway</a></h1>
+<p>这个项目隶属于一个名叫<a href="https://github.com/grpc-ecosystem" rel="noreferrer noopener" target="_blank">gRPC Ecosystem</a>的官方群组。</p>
+<blockquote>
+<p>gRPC Ecosystem that complements gRPC</p>
+</blockquote>
+<p>总的来说算是一些补足gRPC生态的边角料项目的组合。</p>
+<p>这个群组里看下来最有意义的应该说就是这个项目了，核心的设计和工作目标可以看<a href="https://camo.githubusercontent.com/e75a8b46b078a3c1df0ed9966a16c24add9ccb83/68747470733a2f2f646f63732e676f6f676c652e636f6d2f64726177696e67732f642f3132687034435071724e5046686174744c5f63496f4a707446766c41716d35774c513067677149356d6b43672f7075623f773d37343926683d333730" rel="noreferrer noopener" target="_blank">这张图</a>。</p>
+<p>简单来说就是可以根据protobuf的（扩展）定义，生成对应的：</p>
+<ul>
+<li>swagger.json 配合<a href="https://swagger.io/" rel="noreferrer noopener" target="_blank">swagger</a>生态使用</li>
+<li>生成Gateway代码，注意这个项目是Go语言的，因此生成出来的代码也是Go语言的</li>
+</ul>
+<p>用到了非标准的<code>annotation</code>，主要是在proto文件中引入了额外的官方proto定义：</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="protobuf"><code><div class="ec-line"><div class="code"><span style="--0:#F590B8;--1:#B8245F">import</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#F2C56B;--1:#8A5200">"google/api/annotations.proto"</span><span style="--0:#A0A0AB;--1:#55606E">;</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="import &quot;google/api/annotations.proto&quot;;"><div></div></button></div></figure></div>
+<p>这个引入的proto还引入了两个其他的proto，总共3个proto文件，如下：</p>
+<ul>
+<li><a href="https://github.com/googleapis/googleapis/blob/master/google/api/annotations.proto" rel="noreferrer noopener" target="_blank">googleapis/google/api/annotations.proto</a></li>
+<li><a href="https://github.com/googleapis/googleapis/blob/master/google/api/http.proto" rel="noreferrer noopener" target="_blank">googleapis/google/api/http.proto</a></li>
+<li><a href="https://github.com/google/protobuf/blob/master/src/google/protobuf/descriptor.proto" rel="noreferrer noopener" target="_blank">protobuf/src/google/protobuf/descriptor.proto</a></li>
+</ul>
+<p>作为Node来说，主要能拿到生成出来的swagger文件，后面的gateway代码生成也就简单了。</p>
+<h2 id="51-生态功能点支持">5.1 生态功能点支持</h2>
+<div class="table-scroll" role="group" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: left">功能</th>
+<th style="text-align: center">支持与否</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left">消息及数据结构的定义</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">RPC输入输出定义</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">Gateway输入输出定义</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">说明文档生成</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">JS代码生成</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">TS代码生成</td>
+<td style="text-align: center">X</td>
+</tr>
+</tbody>
+</table></div>
+<br/>
+简单来说这套工具主要能弥补之前提到的两套工具的Gateway方面短板，补全整个生态。
+<h1 id="6-结论">6. 结论</h1>
+<p>从目前来看，用Node.js和TypeScript来构建gRPC生态架构还是非常乐观的：</p>
+<div class="table-scroll" role="group" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: left">功能</th>
+<th style="text-align: center">支持与否</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left">消息及数据结构的定义</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">RPC输入输出定义</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">Gateway输入输出定义</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">说明文档生成</td>
+<td style="text-align: center">X</td>
+</tr>
+<tr>
+<td style="text-align: left">JS代码生成</td>
+<td style="text-align: center">√</td>
+</tr>
+<tr>
+<td style="text-align: left">TS代码生成</td>
+<td style="text-align: center">√</td>
+</tr>
+</tbody>
+</table></div>
+<br/>
+除了文档的生成之外，其他的功能点基本上都有工具可以覆盖到。此外官方的TypeScript定义也已经正式上线，并在积极更新，可以期待后续的发展。
+<p>技术选型：</p>
+<ul>
+<li>如果对于自己的技术团队有自信，并有时间和精力能适配Protobuf.js的rpc实现的话，那么Protobuf.js应该说是一个更现代化、更新更高速、更好的选择</li>
+<li>如果对于时间和精力没有余裕，更愿意相信官方的话，那么grpc官方的工具套件可以说是一个虽然读写不是很完美，但功能完备更有稳定性保障的选择</li>
+</ul>
+<p>总而言之，如何选择端看需求和自身的条件情况。</p>
+<h1 id="7-其他">7. 其他</h1>
+<p>其他还有一些工具也能起到补助作用这里简单列下：</p>
+<ul>
+<li><a href="https://www.npmjs.com/package/ts-protoc-gen" rel="noreferrer noopener" target="_blank">ts-protoc-gen</a>：Protoc Plugin for TypeScript Declarations</li>
+<li><a href="https://www.npmjs.com/package/grpc_tools_node_protoc_ts" rel="noreferrer noopener" target="_blank">grpc_tools_node_protoc_ts</a>：Generate corresponding TypeScript d.ts codes according to js codes generated by grpc_tools_node_protoc</li>
+<li><a href="https://www.npmjs.com/package/grpc-tsd" rel="noreferrer noopener" target="_blank">grpc-tsd</a>：Maintain a grpc.d.ts file for gRPC TypeScript project.</li>
+</ul>
+<h1 id="8-资料">8. 资料</h1>
+<ul>
+<li><a href="https://github.com/grpc/grpc/releases" rel="noreferrer noopener" target="_blank">grpc主库release</a></li>
+</ul>
+<blockquote>
+<p>EOF</p>
+</blockquote>
+   <div class="not-prose mt-12 flex items-center gap-4 rounded-xl border border-rule bg-surface p-5 font-sans text-sm" data-pagefind-ignore> <img src="/photo.jpg" alt="Jonathan Dai" width="48" height="48" class="h-12 w-12 shrink-0 rounded-full border border-rule object-cover" loading="lazy"> <p class="text-muted"> Some tech &amp; personal blog posts ·
+<a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="font-medium text-heading underline-offset-4 hover:text-accent hover:underline"> <strong>Jonathan Dai</strong> on GitHub
+</a> </p> </div> <nav aria-label="More posts" class="not-prose mt-16 flex flex-wrap gap-4"> <a href="/posts/2018/02/protobuf-options/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent"> <span class="text-xs font-semibold tracking-wider text-muted uppercase"> <span aria-hidden="true">←</span> Previous
+</span> <span class="font-semibold text-heading group-hover:text-accent">Protobuf中的Options功能</span> </a> <a href="/posts/2018/02/grpc-req-res-modes/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent items-end text-right"> <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+Next <span aria-hidden="true">→</span> </span> <span class="font-semibold text-heading group-hover:text-accent">gRPC的几种请求响应模式</span> </a> </nav> </div> </article> <aside class="hidden lg:block xl:col-start-3 xl:w-44 2xl:w-52"> <div data-toc-scroll class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-2"> <p class="mb-3 text-sm font-semibold">On this page</p> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#31-代码库拆分的问题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1 代码库拆分的问题 </a> </li><li> <a href="#32-生态功能点支持" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.2 生态功能点支持 </a> </li><li> <a href="#33-grpc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.3 grpc </a> </li><li> <a href="#34-grpc-tools" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.4 grpc-tools </a> </li><li> <a href="#35-技术问题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.5 技术问题 </a> </li><li> <a href="#41-生态功能点支持" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.1 生态功能点支持 </a> </li><li> <a href="#42-技术问题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.2 技术问题 </a> </li><li> <a href="#51-生态功能点支持" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.1 生态功能点支持 </a> </li> </ul> </nav> </div> </aside> </div>  </main> <footer class="mt-16 border-t border-rule pt-10 pb-20 text-sm text-muted sm:pb-12"> <div class="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-16"> <div> <a href="/" class="text-xl text-heading"><span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span></a> <p class="mt-3 text-body">Some tech &amp; personal blog posts</p> <p class="mt-1.5 text-xs text-muted">
+© 2027 Jonathan Dai. Built with
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://astro.build" target="_blank" rel="noreferrer noopener">Astro</a> &amp;
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://mermaid.js.org" target="_blank" rel="noreferrer noopener">Mermaid</a>.
+</p> </div> <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-8 sm:gap-x-16"> <div> <p id="footer-0" class="font-semibold text-heading"> Blog </p> <ul aria-labelledby="footer-0" class="mt-3 space-y-2.5"> <li> <a href="/blog/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> All posts </a> </li><li> <a href="/categories/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Categories </a> </li><li> <a href="/blog/tags/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Tags </a> </li><li> <a href="/rss.xml" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> RSS feed </a> </li> </ul> </div><div> <p id="footer-1" class="font-semibold text-heading"> Links </p> <ul aria-labelledby="footer-1" class="mt-3 space-y-2.5"> <li> <a href="/about/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> About </a> </li><li> <a href="https://github.com/agreatfool" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading" target="_blank" rel="noreferrer noopener"> GitHub </a> </li> </ul> </div> </nav> </div> </footer> </body> </html> <script type="module">function e(e){let t=e.cloneNode(!0);for(let e of t.querySelectorAll(`[aria-hidden="true"]`))e.remove();return t.textContent.trim()}(function(){let t=[...document.querySelectorAll(`nav[data-toc] a[href^="#"]`)];if(t.length===0)return;let n=e=>decodeURIComponent(e.hash.slice(1)),r=[...new Set(t.map(n))].map(e=>document.getElementById(e)).filter(e=>e!==null),i=document.querySelector(`details[data-toc-bar]`),a=i?.querySelector(`summary`),o=i?.querySelector(`[data-toc-current]`),s=o?.textContent.trim()??``,c=null,l=()=>{let i=document.documentElement,a=window.scrollY+window.innerHeight>=i.scrollHeight-2&&window.scrollY>0?r.at(-1)?.id:function(e,t){let n;for(let{id:r,top:i}of e){if(i>t)break;n=r}return n}(r.map(e=>({id:e.id,top:e.getBoundingClientRect().top})),96);if(a===c)return;c=a;let l=``;for(let r of t)if(n(r)===a){r.setAttribute(`aria-current`,`true`),l=e(r);let t=r.closest(`[data-toc-scroll]`);if(t&&t.scrollHeight>t.clientHeight){let e=t.getBoundingClientRect(),n=r.getBoundingClientRect();if(n.top<e.top+48||n.bottom>e.bottom-48){let r=t.scrollTop+(n.top-e.top)-t.clientHeight/2+n.height/2;t.scrollTo({top:Math.max(0,r),behavior:`smooth`})}}}else r.removeAttribute(`aria-current`);o&&(o.textContent=l||s)},u=!1,d=()=>{u||(u=!0,requestAnimationFrame(()=>{u=!1,l()}))};window.addEventListener(`scroll`,d,{passive:!0}),window.addEventListener(`resize`,d,{passive:!0}),typeof ResizeObserver<`u`&&new ResizeObserver(d).observe(document.body),l(),i&&(i.addEventListener(`click`,e=>{e.target instanceof Element&&e.target.closest(`a[href^="#"]`)&&(i.open=!1)}),i.addEventListener(`keydown`,e=>{e.key===`Escape`&&i.open&&(i.open=!1,a?.focus())}),document.addEventListener(`click`,e=>{i.open&&e.target instanceof Node&&!i.contains(e.target)&&(i.open=!1)}))})();</script>

@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="我以前写过一篇“我是怎么招聘程序员的”的文章（在CSDN那里有很多人进行了回复）。今天，我想再谈谈关于招聘和面试这方面的东西，主要是以下这些原因： 近半年来我在进行了大量的招聘工作，对面试有一些新的体会。 酷壳最近发布了几篇趣味面试题（面试题一，面试题二，面试题三），从回复中让…"><title>再谈“我是怎么招聘程序员的”（上） · Xenojoshua</title><link rel="canonical" href="https://xenojoshua.com/posts/2011/04/how-i-interview-programmer-again1/"><meta property="og:type" content="article"><meta property="article:published_time" content="2011-04-27T00:00:00.000Z"><meta property="article:tag" content="Interview"><meta property="article:tag" content="思考"><meta property="og:url" content="https://xenojoshua.com/posts/2011/04/how-i-interview-programmer-again1/"><meta property="og:site_name" content="Xenojoshua"><meta property="og:title" content="再谈“我是怎么招聘程序员的”（上）"><meta property="og:description" content="我以前写过一篇“我是怎么招聘程序员的”的文章（在CSDN那里有很多人进行了回复）。今天，我想再谈谈关于招聘和面试这方面的东西，主要是以下这些原因： 近半年来我在进行了大量的招聘工作，对面试有一些新的体会。 酷壳最近发布了几篇趣味面试题（面试题一，面试题二，面试题三），从回复中让…"><meta property="og:image" content="https://xenojoshua.com/media/default-social-image.jpg"><meta property="og:image:alt" content="再谈“我是怎么招聘程序员的”（上）"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Xenojoshua RSS" href="/rss.xml"><script async src="https://www.googletagmanager.com/gtag/js?id=G-FHVTN0K4SH"></script><script>(function(){const gaId = "G-FHVTN0K4SH";
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          })();</script> <script>
+  const lightModePref = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Storage can be blocked (privacy settings, sandboxed frames); fall back to the system theme
+  // rather than letting an exception stop this script.
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  }
+
+  function getUserPref() {
+    return getStoredTheme() || (lightModePref.matches ? 'light' : 'dark');
+  }
+
+  function setTheme(newTheme) {
+    if (newTheme !== 'light' && newTheme !== 'dark') {
+      return console.warn(
+        `Invalid theme value '${newTheme}' received. Expected 'light' or 'dark'.`,
+      );
+    }
+
+    const root = document.documentElement;
+
+    // root already set to newTheme, exit early
+    if (newTheme === root.getAttribute('data-theme')) {
+      return;
+    }
+
+    root.setAttribute('data-theme', newTheme);
+  }
+
+  // initial setup
+  setTheme(getUserPref());
+
+  // listen for pageshow event, browser restored page from bfcache
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      setTheme(getUserPref());
+    }
+  });
+
+  // listen for theme-change custom event, fired by src/components/ThemeToggle.astro
+  // Only the toggle saves a theme, so visitors who never use it keep following their system.
+  document.addEventListener('theme-change', (e) => {
+    setTheme(e.detail.theme);
+    try {
+      localStorage.setItem('theme', e.detail.theme);
+    } catch {
+      // Not saved; the choice lasts until the next page load.
+    }
+  });
+
+  // listen for prefers-color-scheme change.
+  lightModePref.addEventListener('change', (e) => {
+    if (!getStoredTheme()) {
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+  });
+</script><style>:root{--mermaid-page:#fff;--mermaid-text:#2b2e33;--mermaid-line:#566066;--mermaid-node:#f3eef7;--mermaid-accent:#c24c66;--mermaid-secondary:#e7f1ec;--mermaid-secondary-border:#5d8682;--mermaid-tertiary:#f5f5f8;--mermaid-tertiary-border:#5d8682;--mermaid-edge-label:#f5f5f8;--mermaid-cluster:#f0f0f4;--mermaid-cluster-title:#b3405f;--mermaid-band:#f5f5f8;--mermaid-band-alt:#fff;--mermaid-grid:#d5d8dc;--mermaid-done:#e4e6ea;--mermaid-done-border:#8b949b;--mermaid-active-border:#2f7f78;--mermaid-critical:#f8dcd6;--mermaid-critical-border:#c0392b;--mermaid-excluded:#eceef1;--mermaid-today:#c24c66;--mermaid-note:#fdf1dc;--mermaid-row-odd:#fff;--mermaid-row-even:#f5f5f8;--mermaid-series-0:#c24c66;--mermaid-series-1:#2f7f78;--mermaid-series-2:#ac641b;--mermaid-series-3:#4c63b6;--mermaid-series-4:#8a4fb0;--mermaid-series-5:#2c844b;--mermaid-series-6:#b5477f;--mermaid-series-7:#5f6670;--mermaid-on-series:#fff}html[data-theme=dark]{--mermaid-page:#18181b;--mermaid-text:#d3d6db;--mermaid-line:#9aa4ac;--mermaid-node:#2b2f37;--mermaid-accent:#5dc49b;--mermaid-secondary:#2f3a39;--mermaid-secondary-border:#db8ab0;--mermaid-tertiary:#262b33;--mermaid-tertiary-border:#5dc49b;--mermaid-edge-label:#22262e;--mermaid-cluster:#262b33;--mermaid-cluster-title:#5dc49b;--mermaid-band:#22262e;--mermaid-band-alt:#1b1e24;--mermaid-grid:#3a4048;--mermaid-done:#3a4048;--mermaid-done-border:#9aa4ac;--mermaid-active-border:#5dc49b;--mermaid-critical:#4a2a2d;--mermaid-critical-border:#f08f7f;--mermaid-excluded:#2b2f37;--mermaid-today:#f08f7f;--mermaid-note:#3b3424;--mermaid-row-odd:#22262e;--mermaid-row-even:#2b2f37;--mermaid-series-0:#5dc49b;--mermaid-series-1:#db8ab0;--mermaid-series-2:#e0b45c;--mermaid-series-3:#7fa8f0;--mermaid-series-4:#b996e6;--mermaid-series-5:#6cc4d4;--mermaid-series-6:#f08f7f;--mermaid-series-7:#a3aab2;--mermaid-on-series:#1b1e24}
+</style><link rel="stylesheet" href="/_astro/_..DlQOX1Vi.css"><link rel="stylesheet" href="/_astro/Base.Bnmk32U1.css"><script type="module" src="/_astro/page.CEza4sd5.js"></script></head> <body class="mx-auto flex min-h-screen max-w-3xl flex-col bg-page px-4 text-body antialiased lg:max-w-5xl"> <a href="#main" class="sr-only rounded bg-surface px-3 py-2 font-medium text-heading focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">Skip to content</a> <header class="py-4 lg:py-6"> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.V5f-U7yv.js"></script><script type="module">var e=()=>document.documentElement.getAttribute(`data-theme`)===`dark`,t=class extends HTMLElement{#e=null;#t=null;connectedCallback(){queueMicrotask(()=>{let t=this.querySelector(`button`);if(t){t.setAttribute(`role`,`switch`),t.setAttribute(`aria-checked`,String(e())),this.#t=new MutationObserver(()=>{t.setAttribute(`aria-checked`,String(e()))}),this.#t.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),this.#e=new AbortController;let{signal:n}=this.#e;t.addEventListener(`click`,()=>{let n=new CustomEvent(`theme-change`,{detail:{theme:e()?`light`:`dark`}});document.dispatchEvent(n),t.removeAttribute(`data-preview`)},{signal:n}),t.addEventListener(`pointerenter`,e=>{e.pointerType!==`touch`&&t.setAttribute(`data-preview`,``)},{signal:n}),t.addEventListener(`pointerleave`,()=>t.removeAttribute(`data-preview`),{signal:n})}else console.warn(`Theme Toggle: No button found`)})}disconnectedCallback(){this.#t?.disconnect(),this.#t=null,this.#e?.abort(),this.#e=null}};customElements.define(`theme-toggle`,t);</script><site-menu class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-4 lg:gap-x-6"> <a href="/" class="mr-auto flex min-h-9 items-center text-xl text-heading sm:text-2xl"> <span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span> </a> <nav id="site-nav" aria-label="Site" class="order-last w-full lg:order-none lg:w-auto"> <ul class="flex flex-wrap gap-x-7 gap-y-1 text-sm font-medium max-lg:mt-2 max-lg:flex-col max-lg:gap-y-0 max-lg:border-y max-lg:border-rule max-lg:py-2 max-lg:text-base"> <li> <a href="/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Home </a> </li><li> <a href="/blog/" aria-current="true" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Blog </a> </li><li> <a href="/categories/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Categories </a> </li><li> <a href="/blog/tags/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Tags </a> </li><li> <a href="/about/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> About </a> </li> <li> <a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 py-1 text-muted hover:text-accent max-lg:py-2.5"> <svg aria-hidden="true" focusable="false" class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.56 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path> </svg> <span class="lg:sr-only">GitHub</span> </a> </li> </ul> </nav> <button aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" class="search-open" id="search-open" type="button"> <svg aria-hidden="true" class="search-open-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- The word is only for assistive tech. The key shows where there's a mouse and room. --> <span class="search-open-name">Search</span><kbd class="search-open-key" aria-hidden="true">⌘K</kbd> </button> <!-- Inline, so that the key is right before the button is first drawn, and the header never shifts. --> <script>
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+    const key = document.querySelector('.search-open-key');
+    key.textContent = 'Ctrl K';
+    key.classList.add('is-long');
+  }
+</script> <dialog aria-labelledby="search-name" class="search-dialog" id="search-dialog"> <h2 class="sr-only" id="search-name">Search</h2> <form class="search-bar" role="search"> <svg aria-hidden="true" class="search-field-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- Not type="search", where Escape clears the text in some browsers and closes in others. --> <input aria-describedby="search-status" aria-label="Search" autocapitalize="off" autocomplete="off" autocorrect="off" class="search-input" data-1p-ignore enterkeyhint="search" id="search-input" inputmode="search" placeholder="Search" role="searchbox" spellcheck="false" type="text"> <button class="search-close" id="search-close" type="button"> <span class="sr-only">Close search</span> <!-- One of these shows: the key where there's a mouse and a wide window, else the X. --> <kbd>Esc</kbd> <svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24"> <path d="M6 18L18 6M6 6l12 12"></path> </svg> </button> </form> <div class="search-body" id="search-body"> <p class="search-status" id="search-status" role="status"></p> <!-- With a mouse, search.ts makes this a listbox, with "Show more" as its last option. --> <div id="search-list"> <ul class="search-hits" id="search-hits" role="list"></ul> <button class="search-more" hidden id="search-more" type="button"></button> </div> <nav aria-labelledby="search-pages-name" class="search-pages" id="search-pages"> <p class="search-pages-name" id="search-pages-name">Pages</p> <ul role="list"> <li> <a href="/posts/2022/09/workout/">轻量级健身综合入门指引</a> </li><li> <a href="/posts/2020/03/japanese/">日语自学笔记</a> </li><li> <a href="/posts/2018/01/node-v8-gc/">Node.JS Profile 1.2 V8 GC详解</a> </li><li> <a href="/posts/2016/11/mobile-reverse-code-engineering/">移动应用逆向工程</a> </li><li> <a href="/blog/">All Posts (Blog)</a> </li><li> <a href="/categories/">Categories</a> </li><li> <a href="/blog/tags/">Tags</a> </li> </ul> </nav> </div> <!-- Where there's a mouse and room, this line has the close button, in place of the one above. --> <div class="search-keys" id="search-keys"> <!-- The keys are drawn, because a font puts ↵ higher than ↑ and ↓. --><p aria-hidden="true" class="search-hints"> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,19 12,5"></polyline> <polyline points="6,11 12,5 18,11"></polyline> </svg></kbd><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,5 12,19"></polyline> <polyline points="6,13 12,19 18,13"></polyline> </svg></kbd></span>to move
+</span> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="19,6 19,13 5,13"></polyline> <polyline points="10,8 5,13 10,18"></polyline> </svg></kbd></span>to open
+</span> </p> <button class="search-keys-close" id="search-keys-close" type="button"> <kbd>Esc</kbd> to close
+</button> </div> </dialog> <button type="button" aria-controls="site-nav" class="group h-9 w-9 cursor-pointer p-1.5 hover:text-accent lg:hidden" hidden> <span class="sr-only">Menu</span> <svg aria-hidden="true" focusable="false" class="h-6 w-6 group-aria-expanded:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M4 7h16M4 12h16M4 17h16"></path> </svg> <svg aria-hidden="true" focusable="false" class="hidden h-6 w-6 group-aria-expanded:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M6 6l12 12M18 6L6 18"></path> </svg> </button> <span aria-hidden="true" class="hidden h-5 w-px bg-rule lg:block"></span> <theme-toggle data-astro-cid-l6lhmie6="true"> <button class="relative h-9 w-9 cursor-pointer" type="button" data-astro-cid-l6lhmie6> <span class="sr-only" data-astro-cid-l6lhmie6>Dark Theme</span> <svg aria-hidden="true" class="absolute inset-1 h-7 w-7" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" data-astro-cid-l6lhmie6> <defs data-astro-cid-l6lhmie6>  <mask id="theme-disc-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <rect x="-6" y="-6" width="36" height="36" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></rect> <circle class="shadow" cx="17.5" cy="8.5" r="6.75" fill="#000" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> <mask id="theme-shadow-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <circle class="disc-area" cx="12" cy="12" r="9.75" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> </defs> <g mask="url(#theme-disc-1)" data-astro-cid-l6lhmie6> <circle class="disc" cx="12" cy="12" r="9" data-astro-cid-l6lhmie6></circle> </g> <g mask="url(#theme-shadow-1)" data-astro-cid-l6lhmie6> <circle class="shadow" cx="17.5" cy="8.5" r="7.5" data-astro-cid-l6lhmie6></circle> </g> <path class="rays" d="M22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1" data-astro-cid-l6lhmie6></path> <path class="star" d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" data-astro-cid-l6lhmie6></path> <path class="star" d="M19 11h2m-1 -1v2" data-astro-cid-l6lhmie6></path> </svg> </button> </theme-toggle> </site-menu> </header><script type="module">var e=class extends HTMLElement{#e=null;#t=()=>this.#i(!this.hasAttribute(`data-open`));#n=e=>{e.key===`Escape`&&this.hasAttribute(`data-open`)&&(this.#i(!1),this.#e?.focus())};connectedCallback(){queueMicrotask(()=>this.#r())}#r(){this.isConnected&&(this.#e=this.querySelector(`button[aria-controls]`),this.#e?(this.#e.hidden=!1,this.#e.setAttribute(`aria-expanded`,`false`),this.setAttribute(`data-enhanced`,``),this.#e.addEventListener(`click`,this.#t),this.addEventListener(`keydown`,this.#n)):console.warn(`Site Menu: No button[aria-controls] found`))}disconnectedCallback(){this.#e?.removeEventListener(`click`,this.#t),this.removeEventListener(`keydown`,this.#n),this.#e=null}#i(e){this.toggleAttribute(`data-open`,e),this.#e?.setAttribute(`aria-expanded`,String(e))}};customElements.define(`site-menu`,e);</script> <button type="button" data-back-to-top class="invisible fixed right-4 bottom-4 z-30 flex h-12 w-12 translate-y-2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-accent bg-page text-accent opacity-0 transition-[opacity,translate,visibility,background-color,color] duration-200 hover:bg-accent hover:text-on-accent data-show:visible data-show:translate-y-0 data-show:opacity-100 motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden"> <span class="sr-only">Back to top</span> <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19V5M6 11l6-6 6 6"></path> </svg> </button><script type="module">var e=document.querySelector(`[data-back-to-top]`),t=document.querySelector(`header`);e&&t&&(new IntersectionObserver(([t])=>{e.toggleAttribute(`data-show`,!t?.isIntersecting)}).observe(t),e.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})}));</script> <main id="main" tabindex="-1" class="w-full flex-1 py-6 focus:outline-none lg:max-w-3xl xl:mx-auto"> <div class="lg:grid lg:gap-10">  <article class="prose md:prose-lg prose-code:before:content-none prose-code:after:content-none max-w-none min-w-0" data-pagefind-body data-pagefind-meta="description[data-description]" data-description="我以前写过一篇“我是怎么招聘程序员的”的文章（在CSDN那里有很多人进行了回复）。今天，我想再谈谈关于招聘和面试这方面的东西，主要是以下这些原因： 近半年来我在进行了大量的招聘工作，对面试有一些新的体会。 酷壳最近发布了几篇趣味面试题（面试题一，面试题二，面试题三），从回复中让…">    <p class="not-prose mb-3 text-sm font-semibold tracking-wider uppercase"> <a href="/blog/" class="text-accent hover:underline"> <span aria-hidden="true">←</span> Blog </a> </p> <h1 class="mb-2 text-3xl font-bold">再谈“我是怎么招聘程序员的”（上）</h1> <p class="mb-6 max-w-3xl text-muted" data-pagefind-ignore>我以前写过一篇“我是怎么招聘程序员的”的文章（在CSDN那里有很多人进行了回复）。今天，我想再谈谈关于招聘和面试这方面的东西，主要是以下这些原因： 近半年来我在进行了大量的招聘工作，对面试有一些新的体会。 酷壳最近发布了几篇趣味面试题（面试题一，面试题二，面试题三），从回复中让…</p>  <div class="not-prose mb-8 border-b border-rule pb-6 text-sm text-muted" data-pagefind-ignore> <p class="overflow-hidden font-sans"> <span class="-ml-4 flex flex-wrap items-center gap-y-1"> <span class="relative flex items-center gap-2 pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span>  <time datetime="2011-04-27">2011/4/27</time> </span> <span class="relative pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span> <a href="/categories/trash/" class="font-medium text-accent underline-offset-4 hover:underline"> Trash </a> </span>   </span> </p> <ul aria-label="Tags" class="not-prose mt-3 flex flex-wrap gap-2"> <li class="relative z-10 flex"> <a href="/blog/tags/interview/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Interview </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/思考/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> 思考 </a> </li> </ul> </div>   <div id="page-text" class="contents">   <p>我以前写过一篇“<a href="http://coolshell.cn/articles/1870.html" title="我是怎么招聘程序员的" rel="noreferrer noopener" target="_blank">我是怎么招聘程序员的</a>”的文章（在<a href="http://blog.csdn.net/haoel/archive/2009/12/18/5032418.aspx" title="我是怎么招聘程序员（CSDN）" rel="noreferrer noopener" target="_blank">CSDN那里</a>有很多人进行了回复）。今天，我想再谈谈关于招聘和面试这方面的东西，主要是以下这些原因：</p>
+<ul>
+<li>近半年来我在进行了大量的招聘工作，对面试有一些新的体会。</li>
+<li>酷壳最近发布了几篇趣味面试题（<a href="http://coolshell.cn/articles/4429.html" title="面试题：火车运煤问题" rel="noreferrer noopener" target="_blank">面试题一</a>，<a href="http://coolshell.cn/articles/4162.html" title="又一个有趣的面试题" rel="noreferrer noopener" target="_blank">面试题二</a>，<a href="http://coolshell.cn/articles/3961.html" title="“火柴棍式”程序员面试题" rel="noreferrer noopener" target="_blank">面试题三</a>），从回复中让我有一些思考。</li>
+<li>我有一个同事最近面试了一家公司，他和我分享了一个博士专家对他的面试，也让我思考了一些。</li>
+<li>在豆瓣上看到“<a href="http://www.douban.com/note/146145117/" title="知乎上某人写面试豆瓣产品经理的经历，很欢乐" rel="noreferrer noopener" target="_blank">知乎上某人写面试豆瓣产品经理的经历，很欢乐</a>”(亮点是面试官现身知乎亲自作答)</li>
+</ul>
+<p>所以，我很想把自己的这些新的想法再次写下来的。还是和以前一样，这篇文章同样是献给面试官的。我认为，面试的好坏完全在面试官而不是面试的人。下面是我对“<a href="http://coolshell.cn/articles/1870.html" title="我是怎么招聘程序员的" rel="noreferrer noopener" target="_blank">我是怎么招聘程序员的</a>”一文中的一些加强性的观点。（关于一些点评，请参看<a href="http://coolshell.cn/articles/4490.html" rel="noreferrer noopener" target="_blank">本文下篇</a>）</p>
+<p>为了让我的文章有连续性，请允许我重申一下前文的几个重要观点。</p>
+<ul>
+<li><strong>只有应聘者真实和自然的表现，才能了解到最真实的东西</strong></li>
+<li><strong>重要的不是知识，重要的是其查找知识的能力</strong></li>
+<li><strong>重要的不是那个解题的答案，而是解题的思路和方法</strong></li>
+</ul>
+<h4 id="操作知识经验能力">操作，知识，经验，能力</h4>
+<p>我们有很多的面试官似乎分不清，什么是操作能力，什么是知识，什么是经验，什么是能力，这导致了我们的面试官经常错误地对面试者下结论，我认为分不清这些事的人是没有资格做面试官的。所以，我有必要在这里把这个问题先讲清楚。</p>
+<ul>
+<li>
+<p><strong>操作</strong>。我们的面试官分不清楚什么是操作技能，什么是知识，他们甚至认为操作技能就是知识甚至经验。比如他们会 问如下的问题，请问Java中的 final是什么意思？怎么查看进程的CPU利用率？怎么编写一个管道程序？怎么查看进程的程序路径？VI中的拷贝粘贴命令是什么？包括面向对象的XX模 式是什么。等等。我以为，<strong>这些能够通过查况相关操作手册或是能够google到的东西只能说明这个人的操作技术，并不能说明他有知识或有经验</strong>。</p>
+</li>
+<li>
+<p><strong>知识</strong>。知识是一个人认知和学习的体现，可能会是一些基础概念和知识。比如这些问题：TCP和UDP的优缺点比 较，链表和哈希表的优缺点的比较。什么是堆什么是栈？进程间是怎么通信的？进程和线程的优缺点？同步和异步的优缺点？面向对象的XX设计模式的主要原则是 什么，等等。我以为，<strong>“知其然”只是操作技术，“知其所以然”才是真正的知识</strong>。知识不够并不代表他不能工作，会操作技能就可以应付工作，但是知识的欠缺一定会限制你的经验和能力，同样会影响你的开发质量。</p>
+</li>
+<li>
+<p><strong>经验</strong>。经验通常跟一个人的经历有关系。一个人的知识范围，一个人经历过的事，通常会成为一个人经验的体现。面 试中，我们会问这些问题：你解决过最难的问题是什么？你是怎么设计这个系统的？你是怎么调试和测试你的程序的？你是怎么做性能调优的？什么样的代码是好的 代码？等等。对于工作年限不长的人来说，经历和做过的事的确会成为其经验的主要因素，尤其是业务上的有行业背景的东西。但是，我更以为，<strong>经验可能更多的是你对知识的运用和驾驭，是你对做过事情的反思和总结，是你对他人的学习，观察和交流</strong>。</p>
+</li>
+<li>
+<p><strong>能力</strong>。一个人的能力并不会因为知道东西少而不行，也不会因为没有经验而没有能力。<strong>一个人的能力是他做事情的一种态度，性格，想法，思路，行为，方法和风格</strong>。<strong>只要有热情，有想法，有好的行为方法，以及好的行事风格，那么知识和经验对他来说只是一个时间问题</strong>。 比如：学习能力，专研精神，分析能力，沟通能力，组织能力，问题调查能力，合作能力等等。所以，对于一个新手来说，也许他的知识和经验有限，但并不代表他 能力上有问题，但是对于一个老手来说，如果其存在知识和经验欠缺的问题，那么通常都是其能力的问题。你可能暂时怀才不遇，但我不相信你会长期怀才不遇。如 果是的话，那么你必然些问题其让你的能力发挥不出来。而此时，“没有经历过”只会是你“没有能力”的一个借口。</p>
+</li>
+</ul>
+<p>我不否认这四样东西对于一个优秀的程序员来说都很重要。但是，通过上述的分析，我们可以知道，能力和经验和知识需要分开对待。当然，这些东西是相辅相成的，你的能力可以让你获得知识，你的知识可以让你更有经验，你的经验又会改变你的想法和思路，从而改善你的能力。<strong>在面试中，我们需要清楚的认识到，应聘者的操作技能，知识和经验只是其能力的必要条件，并不是充要条件，而我们更应该关注于应聘者的能力</strong>。</p>
+<ul>
+<li>如果面试只是考查这个人的操作技能的话，那么这个面试完全失败。这是一个没有资格的面试官。</li>
+<li>如果面试只是在考查这个人的知识和经验的话，那么成功了一半。因为你了解了基础知和做过的事，但这并不代表你完全了解他的真正能力。</li>
+<li>如果你能够在了解这个人的知识和经验的过程中重点关注其能力（态度、性格、想法，思路，行为，方法和风格），并能正确地评估这个人的能力，那么你的面试算是非常成功的。</li>
+</ul>
+<p>也许用这四个词来描述定套东西并不太合适，但我相信你明白我想表达的。</p>
+<h4 id="不要肤浅地认识算法题和智力题">不要肤浅地认识算法题和智力题</h4>
+<p>很多公司都会在面试的时候给一些算法题或是一些智力题或是一些设计题，我相信算法题或是智力题是程序员们在面试过程中最反感的事了。很多人都很BS面试官问的算法题，因为他们认为面试官问的这些算法题或智力题在实际工作当中用不到。但我想在这里说，<strong>问难的算法智力题并没有错，错的很多面试官只是在肤浅甚至错误地理解着面试中的难题的目的</strong>。他们认为，能做出算法题和智力题的人就是聪明的人就是有能力的人，这种想法实在是相当的肤浅。</p>
+<p>其实，能解难题并不意味着这个人就有能力就能在工作中解决问题，你可以想想，小学奥数题可能比这些题更难，但并不意味着那些奥数能手就有实际工作能力。你可 以想一想你们班考试得高分的同学并不一定就是聪明的人，也不一定就是有能力的人，相反，这样的人往往者是在应试教育下培养出来的书呆子。</p>
+<p>所以，我认为解难题的过程更重要，你要主要是通过解题查看这个应聘者的思路，方法，运用到的知识，有没有一些经验，和你一起交互时和沟通得是否顺畅，等等，这些才是你重点要去观察的。当然，最终是要找到答案的。</p>
+<p>我想，让面试者解决一个难题的真正思路是：</p>
+<ul>
+<li><strong>看看他对知识的应用和理解</strong>。比如，他是否会用一些基础的数据结构和算法来解决算法题？</li>
+<li><strong>看看他的整个解题思路和想法</strong>。答案是次要的，他的想法和行为才是重要的。</li>
+<li><strong>看看他是如何和你讨论交流的</strong>。把面试者当成你未来的同事，当成你的工作伙伴，一起解题，一起讨论，这样可以看看大家是否可以在一起工作。</li>
+</ul>
+<p>这些方面才是考查应聘者的能力（思路，方法、态度，性格等），并顺带着考查面试者的经验和知识。下面是一些面试的点：</p>
+<ul>
+<li>应聘者在解算法题时会不会分解或简化这个难题。这是分析能力。</li>
+<li>应聘者在解算法题 时会不会使用一些基础知识，如数据结构和基础算法。这是知识。</li>
+<li>应聘者在解题 时和你讨论的过程中你有没有感到应聘者的专研精神和良好的沟通。</li>
+<li>应聘者在对待这个算法题的心态和态度。如，面试面是否有畏难情绪。</li>
+<li>应聘者在解题时的思路和方法是否得当，是否是比较科学的方法？</li>
+<li>等等。</li>
+</ul>
+<p><strong>在解难题 的过程中考查应聘者的能力才是最终目的，而不是为难应聘者，不然，你只是一个傲慢而无知的面试官</strong>。</p>
+<h4 id="模拟实际中的挑战和能力">模拟实际中的挑战和能力</h4>
+<p>作为面试官的你，你应该多想想你的工作，以及你的成长经历。这会对你的面试很有帮助。你在工作中解决问题的实际情况是什么？你写代码的实际情况是什么？你的成长经历是什么？你是怎么获得知识和能力的？你喜欢和什么样的人工作？<strong>相信你不难会发现你工作中的实际情况和面试的情况完全是两码事，那么，你怎么可以用这种与实际情况差别那么大的面试来评估一个人的能力呢</strong>？</p>
+<p>所以，最为理想的面试是一起工作一段时间。当然，这个在招聘过程中，操作起来几乎不可能，因此，这就要求我们的面试官尽可能地把面试的过程模拟成平时工作的 过程。大家一些讨论来解决一个难题，和应聘者一起回顾一下他已经做过的事情，并在回础的过程中相互讨论相互学习。下面举一个例子。</p>
+<p>我们知道，对于软件开发来说，开发软件不难，难是的下面是这些挑战：</p>
+<ol>
+<li>软件的维护成本远远大于软件的开发成本。</li>
+<li>软件的质量变得越来越重要，所以，测试工作也变得越来越重要。</li>
+<li>软件的需求总是在变的，软件的需求总是一点一点往上加的。</li>
+<li>程序中大量的代码都是在处理一些错误的或是不正常的流程。</li>
+</ol>
+<p>所 以，当我们在考查应聘者的代码能力时候，我们为什么不能模拟这样的过程呢？比如，让应聘者实现一个atoi()的函数，实现起来应该很简单，然后 不断地往上加新的需求或新的案例，比如：处理符号，处理非数字的字母的情况，处理有空格的情况，处理十六进制，处理二进制，处理“逗号”，等等，我们要看 应聘者是怎么修改他的代码的，怎么写测试案例的，怎么重构的，随着要处理的东西越来越多，他的代码是否还是那么易读和清晰。如果只是考查编码能力，一个小时，就问这一个问题，足矣。真正的程序员每天都在和这样的事打交道的。</p>
+<p>如果要考查应聘者的设计能力，同样可以如法泡制。不断地加新的功 能，新的需求。看看面试者的思路，想法，分 析的方法，和你的讨论是否流畅，说没说在 点上，思想清不清晰，会应用什么样的知识，他在设计这个系统时的经验是会是什么样的，面对不断的修改和越来越复杂的需求，他的设计是否还是那么好？</p>
+<p>当然，因为时间比较短，所以，你不能出太复杂的问题，这需要你精心设计一些精制的有代表性的问题。</p>
+<p>（末完，<a href="http://coolshell.cn/articles/4490.html" title="再谈“我是怎么招聘程序员的”（下）" rel="noreferrer noopener" target="_blank">请参看下篇</a>）</p>
+<p>转自：<a href="http://coolshell.cn/articles/4506.html" rel="noreferrer noopener" target="_blank">http://coolshell.cn/articles/4506.html</a></p>
+   <div class="not-prose mt-12 flex items-center gap-4 rounded-xl border border-rule bg-surface p-5 font-sans text-sm" data-pagefind-ignore> <img src="/photo.jpg" alt="Jonathan Dai" width="48" height="48" class="h-12 w-12 shrink-0 rounded-full border border-rule object-cover" loading="lazy"> <p class="text-muted"> Some tech &amp; personal blog posts ·
+<a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="font-medium text-heading underline-offset-4 hover:text-accent hover:underline"> <strong>Jonathan Dai</strong> on GitHub
+</a> </p> </div> <nav aria-label="More posts" class="not-prose mt-16 flex flex-wrap gap-4"> <a href="/posts/2011/04/how-i-interview-programmer-again2/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent"> <span class="text-xs font-semibold tracking-wider text-muted uppercase"> <span aria-hidden="true">←</span> Previous
+</span> <span class="font-semibold text-heading group-hover:text-accent">再谈“我是怎么招聘程序员的”（下）</span> </a> <a href="/posts/2011/04/how-i-interview-programmer/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent items-end text-right"> <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+Next <span aria-hidden="true">→</span> </span> <span class="font-semibold text-heading group-hover:text-accent">我是怎么招聘程序员的</span> </a> </nav> </div> </article>  </div>  </main> <footer class="mt-16 border-t border-rule pt-10 pb-20 text-sm text-muted sm:pb-12"> <div class="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-16"> <div> <a href="/" class="text-xl text-heading"><span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span></a> <p class="mt-3 text-body">Some tech &amp; personal blog posts</p> <p class="mt-1.5 text-xs text-muted">
+© 2027 Jonathan Dai. Built with
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://astro.build" target="_blank" rel="noreferrer noopener">Astro</a> &amp;
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://mermaid.js.org" target="_blank" rel="noreferrer noopener">Mermaid</a>.
+</p> </div> <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-8 sm:gap-x-16"> <div> <p id="footer-0" class="font-semibold text-heading"> Blog </p> <ul aria-labelledby="footer-0" class="mt-3 space-y-2.5"> <li> <a href="/blog/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> All posts </a> </li><li> <a href="/categories/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Categories </a> </li><li> <a href="/blog/tags/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Tags </a> </li><li> <a href="/rss.xml" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> RSS feed </a> </li> </ul> </div><div> <p id="footer-1" class="font-semibold text-heading"> Links </p> <ul aria-labelledby="footer-1" class="mt-3 space-y-2.5"> <li> <a href="/about/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> About </a> </li><li> <a href="https://github.com/agreatfool" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading" target="_blank" rel="noreferrer noopener"> GitHub </a> </li> </ul> </div> </nav> </div> </footer> </body> </html> 

@@ -1,0 +1,278 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Chapter2. ActionScript3语言基本元素 用var进行变量声明，未声明数据类型的，默认为untyped 基本类型Boolean、int、Number、String和uint为值类型，其余皆为引用 基本类型即值类型为不变对象，一旦创建，将不会再更改，一切运算和改…"><title>ActionScript3殿堂之路  学习笔记 · Xenojoshua</title><link rel="canonical" href="https://xenojoshua.com/posts/2012/08/actionscript3-reading-note/"><meta property="og:type" content="article"><meta property="article:published_time" content="2012-08-10T00:00:00.000Z"><meta property="article:tag" content="ActionScript3"><meta property="article:tag" content="Flash"><meta property="og:url" content="https://xenojoshua.com/posts/2012/08/actionscript3-reading-note/"><meta property="og:site_name" content="Xenojoshua"><meta property="og:title" content="ActionScript3殿堂之路  学习笔记"><meta property="og:description" content="Chapter2. ActionScript3语言基本元素 用var进行变量声明，未声明数据类型的，默认为untyped 基本类型Boolean、int、Number、String和uint为值类型，其余皆为引用 基本类型即值类型为不变对象，一旦创建，将不会再更改，一切运算和改…"><meta property="og:image" content="https://xenojoshua.com/media/default-social-image.jpg"><meta property="og:image:alt" content="ActionScript3殿堂之路  学习笔记"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Xenojoshua RSS" href="/rss.xml"><script async src="https://www.googletagmanager.com/gtag/js?id=G-FHVTN0K4SH"></script><script>(function(){const gaId = "G-FHVTN0K4SH";
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          })();</script> <script>
+  const lightModePref = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Storage can be blocked (privacy settings, sandboxed frames); fall back to the system theme
+  // rather than letting an exception stop this script.
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  }
+
+  function getUserPref() {
+    return getStoredTheme() || (lightModePref.matches ? 'light' : 'dark');
+  }
+
+  function setTheme(newTheme) {
+    if (newTheme !== 'light' && newTheme !== 'dark') {
+      return console.warn(
+        `Invalid theme value '${newTheme}' received. Expected 'light' or 'dark'.`,
+      );
+    }
+
+    const root = document.documentElement;
+
+    // root already set to newTheme, exit early
+    if (newTheme === root.getAttribute('data-theme')) {
+      return;
+    }
+
+    root.setAttribute('data-theme', newTheme);
+  }
+
+  // initial setup
+  setTheme(getUserPref());
+
+  // listen for pageshow event, browser restored page from bfcache
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      setTheme(getUserPref());
+    }
+  });
+
+  // listen for theme-change custom event, fired by src/components/ThemeToggle.astro
+  // Only the toggle saves a theme, so visitors who never use it keep following their system.
+  document.addEventListener('theme-change', (e) => {
+    setTheme(e.detail.theme);
+    try {
+      localStorage.setItem('theme', e.detail.theme);
+    } catch {
+      // Not saved; the choice lasts until the next page load.
+    }
+  });
+
+  // listen for prefers-color-scheme change.
+  lightModePref.addEventListener('change', (e) => {
+    if (!getStoredTheme()) {
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+  });
+</script><style>:root{--mermaid-page:#fff;--mermaid-text:#2b2e33;--mermaid-line:#566066;--mermaid-node:#f3eef7;--mermaid-accent:#c24c66;--mermaid-secondary:#e7f1ec;--mermaid-secondary-border:#5d8682;--mermaid-tertiary:#f5f5f8;--mermaid-tertiary-border:#5d8682;--mermaid-edge-label:#f5f5f8;--mermaid-cluster:#f0f0f4;--mermaid-cluster-title:#b3405f;--mermaid-band:#f5f5f8;--mermaid-band-alt:#fff;--mermaid-grid:#d5d8dc;--mermaid-done:#e4e6ea;--mermaid-done-border:#8b949b;--mermaid-active-border:#2f7f78;--mermaid-critical:#f8dcd6;--mermaid-critical-border:#c0392b;--mermaid-excluded:#eceef1;--mermaid-today:#c24c66;--mermaid-note:#fdf1dc;--mermaid-row-odd:#fff;--mermaid-row-even:#f5f5f8;--mermaid-series-0:#c24c66;--mermaid-series-1:#2f7f78;--mermaid-series-2:#ac641b;--mermaid-series-3:#4c63b6;--mermaid-series-4:#8a4fb0;--mermaid-series-5:#2c844b;--mermaid-series-6:#b5477f;--mermaid-series-7:#5f6670;--mermaid-on-series:#fff}html[data-theme=dark]{--mermaid-page:#18181b;--mermaid-text:#d3d6db;--mermaid-line:#9aa4ac;--mermaid-node:#2b2f37;--mermaid-accent:#5dc49b;--mermaid-secondary:#2f3a39;--mermaid-secondary-border:#db8ab0;--mermaid-tertiary:#262b33;--mermaid-tertiary-border:#5dc49b;--mermaid-edge-label:#22262e;--mermaid-cluster:#262b33;--mermaid-cluster-title:#5dc49b;--mermaid-band:#22262e;--mermaid-band-alt:#1b1e24;--mermaid-grid:#3a4048;--mermaid-done:#3a4048;--mermaid-done-border:#9aa4ac;--mermaid-active-border:#5dc49b;--mermaid-critical:#4a2a2d;--mermaid-critical-border:#f08f7f;--mermaid-excluded:#2b2f37;--mermaid-today:#f08f7f;--mermaid-note:#3b3424;--mermaid-row-odd:#22262e;--mermaid-row-even:#2b2f37;--mermaid-series-0:#5dc49b;--mermaid-series-1:#db8ab0;--mermaid-series-2:#e0b45c;--mermaid-series-3:#7fa8f0;--mermaid-series-4:#b996e6;--mermaid-series-5:#6cc4d4;--mermaid-series-6:#f08f7f;--mermaid-series-7:#a3aab2;--mermaid-on-series:#1b1e24}
+</style><link rel="stylesheet" href="/_astro/_..DlQOX1Vi.css"><link rel="stylesheet" href="/_astro/Base.Bnmk32U1.css"><script type="module" src="/_astro/page.CEza4sd5.js"></script></head> <body class="mx-auto flex min-h-screen max-w-3xl flex-col bg-page px-4 text-body antialiased lg:max-w-5xl"> <a href="#main" class="sr-only rounded bg-surface px-3 py-2 font-medium text-heading focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">Skip to content</a> <header class="py-4 lg:py-6"> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.V5f-U7yv.js"></script><script type="module">var e=()=>document.documentElement.getAttribute(`data-theme`)===`dark`,t=class extends HTMLElement{#e=null;#t=null;connectedCallback(){queueMicrotask(()=>{let t=this.querySelector(`button`);if(t){t.setAttribute(`role`,`switch`),t.setAttribute(`aria-checked`,String(e())),this.#t=new MutationObserver(()=>{t.setAttribute(`aria-checked`,String(e()))}),this.#t.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),this.#e=new AbortController;let{signal:n}=this.#e;t.addEventListener(`click`,()=>{let n=new CustomEvent(`theme-change`,{detail:{theme:e()?`light`:`dark`}});document.dispatchEvent(n),t.removeAttribute(`data-preview`)},{signal:n}),t.addEventListener(`pointerenter`,e=>{e.pointerType!==`touch`&&t.setAttribute(`data-preview`,``)},{signal:n}),t.addEventListener(`pointerleave`,()=>t.removeAttribute(`data-preview`),{signal:n})}else console.warn(`Theme Toggle: No button found`)})}disconnectedCallback(){this.#t?.disconnect(),this.#t=null,this.#e?.abort(),this.#e=null}};customElements.define(`theme-toggle`,t);</script><site-menu class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-4 lg:gap-x-6"> <a href="/" class="mr-auto flex min-h-9 items-center text-xl text-heading sm:text-2xl"> <span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span> </a> <nav id="site-nav" aria-label="Site" class="order-last w-full lg:order-none lg:w-auto"> <ul class="flex flex-wrap gap-x-7 gap-y-1 text-sm font-medium max-lg:mt-2 max-lg:flex-col max-lg:gap-y-0 max-lg:border-y max-lg:border-rule max-lg:py-2 max-lg:text-base"> <li> <a href="/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Home </a> </li><li> <a href="/blog/" aria-current="true" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Blog </a> </li><li> <a href="/categories/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Categories </a> </li><li> <a href="/blog/tags/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Tags </a> </li><li> <a href="/about/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> About </a> </li> <li> <a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 py-1 text-muted hover:text-accent max-lg:py-2.5"> <svg aria-hidden="true" focusable="false" class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.56 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path> </svg> <span class="lg:sr-only">GitHub</span> </a> </li> </ul> </nav> <button aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" class="search-open" id="search-open" type="button"> <svg aria-hidden="true" class="search-open-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- The word is only for assistive tech. The key shows where there's a mouse and room. --> <span class="search-open-name">Search</span><kbd class="search-open-key" aria-hidden="true">⌘K</kbd> </button> <!-- Inline, so that the key is right before the button is first drawn, and the header never shifts. --> <script>
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+    const key = document.querySelector('.search-open-key');
+    key.textContent = 'Ctrl K';
+    key.classList.add('is-long');
+  }
+</script> <dialog aria-labelledby="search-name" class="search-dialog" id="search-dialog"> <h2 class="sr-only" id="search-name">Search</h2> <form class="search-bar" role="search"> <svg aria-hidden="true" class="search-field-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- Not type="search", where Escape clears the text in some browsers and closes in others. --> <input aria-describedby="search-status" aria-label="Search" autocapitalize="off" autocomplete="off" autocorrect="off" class="search-input" data-1p-ignore enterkeyhint="search" id="search-input" inputmode="search" placeholder="Search" role="searchbox" spellcheck="false" type="text"> <button class="search-close" id="search-close" type="button"> <span class="sr-only">Close search</span> <!-- One of these shows: the key where there's a mouse and a wide window, else the X. --> <kbd>Esc</kbd> <svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24"> <path d="M6 18L18 6M6 6l12 12"></path> </svg> </button> </form> <div class="search-body" id="search-body"> <p class="search-status" id="search-status" role="status"></p> <!-- With a mouse, search.ts makes this a listbox, with "Show more" as its last option. --> <div id="search-list"> <ul class="search-hits" id="search-hits" role="list"></ul> <button class="search-more" hidden id="search-more" type="button"></button> </div> <nav aria-labelledby="search-pages-name" class="search-pages" id="search-pages"> <p class="search-pages-name" id="search-pages-name">Pages</p> <ul role="list"> <li> <a href="/posts/2022/09/workout/">轻量级健身综合入门指引</a> </li><li> <a href="/posts/2020/03/japanese/">日语自学笔记</a> </li><li> <a href="/posts/2018/01/node-v8-gc/">Node.JS Profile 1.2 V8 GC详解</a> </li><li> <a href="/posts/2016/11/mobile-reverse-code-engineering/">移动应用逆向工程</a> </li><li> <a href="/blog/">All Posts (Blog)</a> </li><li> <a href="/categories/">Categories</a> </li><li> <a href="/blog/tags/">Tags</a> </li> </ul> </nav> </div> <!-- Where there's a mouse and room, this line has the close button, in place of the one above. --> <div class="search-keys" id="search-keys"> <!-- The keys are drawn, because a font puts ↵ higher than ↑ and ↓. --><p aria-hidden="true" class="search-hints"> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,19 12,5"></polyline> <polyline points="6,11 12,5 18,11"></polyline> </svg></kbd><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,5 12,19"></polyline> <polyline points="6,13 12,19 18,13"></polyline> </svg></kbd></span>to move
+</span> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="19,6 19,13 5,13"></polyline> <polyline points="10,8 5,13 10,18"></polyline> </svg></kbd></span>to open
+</span> </p> <button class="search-keys-close" id="search-keys-close" type="button"> <kbd>Esc</kbd> to close
+</button> </div> </dialog> <button type="button" aria-controls="site-nav" class="group h-9 w-9 cursor-pointer p-1.5 hover:text-accent lg:hidden" hidden> <span class="sr-only">Menu</span> <svg aria-hidden="true" focusable="false" class="h-6 w-6 group-aria-expanded:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M4 7h16M4 12h16M4 17h16"></path> </svg> <svg aria-hidden="true" focusable="false" class="hidden h-6 w-6 group-aria-expanded:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M6 6l12 12M18 6L6 18"></path> </svg> </button> <span aria-hidden="true" class="hidden h-5 w-px bg-rule lg:block"></span> <theme-toggle data-astro-cid-l6lhmie6="true"> <button class="relative h-9 w-9 cursor-pointer" type="button" data-astro-cid-l6lhmie6> <span class="sr-only" data-astro-cid-l6lhmie6>Dark Theme</span> <svg aria-hidden="true" class="absolute inset-1 h-7 w-7" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" data-astro-cid-l6lhmie6> <defs data-astro-cid-l6lhmie6>  <mask id="theme-disc-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <rect x="-6" y="-6" width="36" height="36" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></rect> <circle class="shadow" cx="17.5" cy="8.5" r="6.75" fill="#000" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> <mask id="theme-shadow-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <circle class="disc-area" cx="12" cy="12" r="9.75" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> </defs> <g mask="url(#theme-disc-1)" data-astro-cid-l6lhmie6> <circle class="disc" cx="12" cy="12" r="9" data-astro-cid-l6lhmie6></circle> </g> <g mask="url(#theme-shadow-1)" data-astro-cid-l6lhmie6> <circle class="shadow" cx="17.5" cy="8.5" r="7.5" data-astro-cid-l6lhmie6></circle> </g> <path class="rays" d="M22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1" data-astro-cid-l6lhmie6></path> <path class="star" d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" data-astro-cid-l6lhmie6></path> <path class="star" d="M19 11h2m-1 -1v2" data-astro-cid-l6lhmie6></path> </svg> </button> </theme-toggle> </site-menu> </header><script type="module">var e=class extends HTMLElement{#e=null;#t=()=>this.#i(!this.hasAttribute(`data-open`));#n=e=>{e.key===`Escape`&&this.hasAttribute(`data-open`)&&(this.#i(!1),this.#e?.focus())};connectedCallback(){queueMicrotask(()=>this.#r())}#r(){this.isConnected&&(this.#e=this.querySelector(`button[aria-controls]`),this.#e?(this.#e.hidden=!1,this.#e.setAttribute(`aria-expanded`,`false`),this.setAttribute(`data-enhanced`,``),this.#e.addEventListener(`click`,this.#t),this.addEventListener(`keydown`,this.#n)):console.warn(`Site Menu: No button[aria-controls] found`))}disconnectedCallback(){this.#e?.removeEventListener(`click`,this.#t),this.removeEventListener(`keydown`,this.#n),this.#e=null}#i(e){this.toggleAttribute(`data-open`,e),this.#e?.setAttribute(`aria-expanded`,String(e))}};customElements.define(`site-menu`,e);</script> <button type="button" data-back-to-top class="invisible fixed right-4 bottom-4 z-30 flex h-12 w-12 translate-y-2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-accent bg-page text-accent opacity-0 transition-[opacity,translate,visibility,background-color,color] duration-200 hover:bg-accent hover:text-on-accent data-show:visible data-show:translate-y-0 data-show:opacity-100 motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden"> <span class="sr-only">Back to top</span> <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19V5M6 11l6-6 6 6"></path> </svg> </button><script type="module">var e=document.querySelector(`[data-back-to-top]`),t=document.querySelector(`header`);e&&t&&(new IntersectionObserver(([t])=>{e.toggleAttribute(`data-show`,!t?.isIntersecting)}).observe(t),e.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})}));</script> <main id="main" tabindex="-1" class="w-full flex-1 py-6 focus:outline-none lg:max-w-3xl xl:mx-auto"> <div class="lg:grid lg:gap-10">  <article class="prose md:prose-lg prose-code:before:content-none prose-code:after:content-none max-w-none min-w-0" data-pagefind-body data-pagefind-meta="description[data-description]" data-description="Chapter2. ActionScript3语言基本元素 用var进行变量声明，未声明数据类型的，默认为untyped 基本类型Boolean、int、Number、String和uint为值类型，其余皆为引用 基本类型即值类型为不变对象，一旦创建，将不会再更改，一切运算和改…">    <p class="not-prose mb-3 text-sm font-semibold tracking-wider uppercase"> <a href="/blog/" class="text-accent hover:underline"> <span aria-hidden="true">←</span> Blog </a> </p> <h1 class="mb-2 text-3xl font-bold">ActionScript3殿堂之路  学习笔记</h1> <p class="mb-6 max-w-3xl text-muted" data-pagefind-ignore>Chapter2. ActionScript3语言基本元素 用var进行变量声明，未声明数据类型的，默认为untyped 基本类型Boolean、int、Number、String和uint为值类型，其余皆为引用 基本类型即值类型为不变对象，一旦创建，将不会再更改，一切运算和改…</p>  <div class="not-prose mb-8 border-b border-rule pb-6 text-sm text-muted" data-pagefind-ignore> <p class="overflow-hidden font-sans"> <span class="-ml-4 flex flex-wrap items-center gap-y-1"> <span class="relative flex items-center gap-2 pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span>  <time datetime="2012-08-10">2012/8/10</time> </span> <span class="relative pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span> <a href="/categories/flash/" class="font-medium text-accent underline-offset-4 hover:underline"> Flash </a> </span>   </span> </p> <ul aria-label="Tags" class="not-prose mt-3 flex flex-wrap gap-2"> <li class="relative z-10 flex"> <a href="/blog/tags/actionscript3/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> ActionScript3 </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/flash/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Flash </a> </li> </ul> </div>   <div id="page-text" class="contents">   <h1 id="chapter2-actionscript3语言基本元素">Chapter2. ActionScript3语言基本元素</h1>
+<ul>
+<li>
+<p>用var进行变量声明，未声明数据类型的，默认为untyped</p>
+</li>
+<li>
+<p>基本类型Boolean、int、Number、String和uint为值类型，其余皆为引用</p>
+</li>
+<li>
+<p>基本类型即值类型为不变对象，一旦创建，将不会再更改，一切运算和改动将由创建新对象并更改指针指向的内存地址来实现</p>
+</li>
+<li>
+<p>小数相加不一定是整数：Number类型循环+0.1十次，得出的结论是0.9999999999…，使用Math.round()来修正</p>
+</li>
+<li>
+<p>类型声明默认值：</p>
+</li>
+<li>
+<p>int默认为0, uint默认为0, Number默认为NaN</p>
+</li>
+<li>
+<p>String默认为null, Boolean默认为false, Array默认为null</p>
+</li>
+<li>
+<p>Object默认为null, 未声明类型默认为undefined</p>
+</li>
+<li>
+<p>NaN与任何Number类型变量进行运算，结果都是NaN</p>
+</li>
+<li>
+<p>NaN与任何int或uint类型变量进行运算，结果都是0</p>
+</li>
+<li>
+<p>NaN的Number类型变量在进行相等判断时，永远只会返回false</p>
+</li>
+<li>
+<p>Flash默认编译模式为Strict mode，相等判断为类型判断，即===</p>
+</li>
+<li>
+<p>typeof用来返回变量类型：</p>
+</li>
+<li>
+<p>Array =&gt; object, Boolean =&gt; boolean, Function =&gt; function</p>
+</li>
+<li>
+<p>int =&gt; number, uint =&gt; number, Number =&gt; number</p>
+</li>
+<li>
+<p>Object =&gt; object, String =&gt; string, XML =&gt; xml, XMLList =&gt; xml</p>
+</li>
+<li>
+<p>is用来判断类型是否相同，返回布尔值：trace(9 is Number) // true</p>
+</li>
+<li>
+<p>as用来判断类型是否相同，相同返回对象，不同则返回null：trace(9 as Number) // 9, trace(9 as String) // null</p>
+</li>
+<li>
+<p>in用来判断对象中键是否存在：var a:Array = [“1”, “2”, “3”]; trace(2 in a) // true, trace(3 in a) // false</p>
+</li>
+<li>
+<p>delete用来删除对象的属性，不能用来删除对象，删除对象请赋值null</p>
+</li>
+</ul>
+<h1 id="chapter3-actionscript3-流程控制">Chapter3. ActionScript3 流程控制</h1>
+<ul>
+<li>循环，for … in：for (var i in array) { trace(array[i]); }</li>
+<li>循环，for each … in：for each (var value in array) { trace(value); }</li>
+<li>break与continue控制只会控制当前代码所在的那一层循环结构</li>
+<li>可以使用循环标签的方式来控制各个层级的循环流</li>
+</ul>
+<h1 id="chapter4-actionscript3-中的函数及高级使用技巧">Chapter4. ActionScript3 中的函数及高级使用技巧</h1>
+<ul>
+<li>使用函数表达式定义方法（JavaScript中匿名函数定义式样）定义的函数，只有在定义的语句之后这个函数才能被调用到</li>
+<li>函数参数传入，如果是基本类型的话可以理解成传值（实质上还是引用，但是基本类型都是不变对象），其他都是传引用</li>
+<li>函数语句定义法定义的函数，本质上是一个MethodClosure类对象</li>
+<li>函数表达式定义法定义的函数，本质上是一个Function-N，这个N会根据你定义的函数个数而变化</li>
+</ul>
+<h1 id="chapter5-类和对象">Chapter5. 类和对象</h1>
+<ul>
+<li>构造函数只能使用public访问控制</li>
+<li>构造函数无法声明返回类型</li>
+<li>类分为动态类和密封类，动态类需要在类名前加上dynamic关键字，动态类可以运行时添加属性和方法</li>
+<li>如果要在一个as文件内塞入多个类的话，package关键字内只能定义一个和当前文件同名的类，其余的类必须定义在package外</li>
+<li>定义在package外的类称为包外类，必须当前类文件中的成员类才能访问</li>
+</ul>
+<h1 id="chapter7-命名空间">Chapter7. 命名空间</h1>
+<ul>
+<li>ActionScript3的命名空间在使用上比我接触过的其他语言的命名空间要灵活，实用性稍高</li>
+</ul>
+<h1 id="chapter8-复合与继承">Chapter8. 复合与继承</h1>
+<ul>
+<li>子类无法继承父类的静态成员，但是在子类中可以不加类名直接访问父类的静态成员。举例来说A类有一个静态函数hello，B类继承A类，但是直接使用B.hello()将会报错，但是在B类内直接使用hello()则不会报错，不需要写A.hello()</li>
+<li>重写（Override）只能重写实例方法，不能重写实例属性</li>
+<li>Override的时候必须在函数public function声明关键字前加上override关键字</li>
+<li>父类中函数b调用了其私有函数a，而子类中由于私有函数a无法被继承，导致调用子类继承自父类的函数b的时候，其内部的实现仍旧是父类的a，而不是子类自己实现的同名函数a</li>
+<li>使用super来获取父类引用</li>
+<li>使用final来终止继承</li>
+<li>ActionScript3中类只能单继承</li>
+</ul>
+<h1 id="chapter10-抽象类和接口">Chapter10. 抽象类和接口</h1>
+<ul>
+<li>ActionScript3中没有abstract关键字，所以抽象类和方法没有关键字进行规范化</li>
+<li>接口不可定义常量，所有方法强制为public，不可添加访问修饰符</li>
+<li>接口可以多继承，子接口自动继承父接口的所有方法定义</li>
+</ul>
+<h1 id="chapter12-数组array">Chapter12. 数组：Array</h1>
+<ul>
+<li>
+<p>数组的复制分浅复制和深复制之分，浅复制只是将当前数组的引用赋给一个新的变量而已，而深复制则是完全的值拷贝。这和PHP中的等号赋值和clone是一样的概念</p>
+</li>
+<li>
+<p>浅复制：var copy:Array = originalArray.concat();</p>
+</li>
+<li>
+<p>深复制：</p>
+</li>
+<li>
+<p>var foo:Array = [“this is a string”, [1,2,3], {name: “jonathan”, gender: “male”}];</p>
+</li>
+<li>
+<p>var fooBA:ByteArray = new ByteArray();</p>
+</li>
+<li>
+<p>fooBA.writeObject(foo);</p>
+</li>
+<li>
+<p>fooBA.position = 0;</p>
+</li>
+<li>
+<p>var bar:Array = fooBA.readObject() as Array;</p>
+</li>
+<li>
+<p>数组循环函数：</p>
+</li>
+<li>
+<p>forEach(callback:Function, thisObject:* = null):void，操作数组中每一项元素，无返回</p>
+</li>
+<li>
+<p>filter(callback:Function, thisObject:* = null):Array，将符合条件的元素提出来，构成新数组返回</p>
+</li>
+<li>
+<p>map(callback:Function, thisObject:* = null):Array，操作数组中的每一项元素，并构成新数组返回</p>
+</li>
+<li>
+<p>some(callback:Function, thisObject:* = null):Boolean，单个元素为真，则返回真，否则为假</p>
+</li>
+<li>
+<p>every(callback:Function, thisObject:* = null):Boolean，所有元素皆为真，则返回真，否则为假</p>
+</li>
+</ul>
+<h1 id="chapter13-字符串string">Chapter13. 字符串：String</h1>
+<ul>
+<li>indexOf是使用字符串匹配来查找子字串，而search则是使用正则来查找子字串</li>
+<li>substring和slice都是使用开始位置和结束位置来获取子字串，substring无法使用负数index，slice可以</li>
+<li>substr是使用开始位置和字串长度来获取子字串</li>
+<li>split分割字串可使用RegExp正则来作为参数</li>
+</ul>
+<h1 id="chapter18-事件发送和处理">Chapter18. 事件发送和处理</h1>
+<ul>
+<li>
+<p>首先来看几个概念，完成一个事件处理流程需要三个概念：</p>
+</li>
+<li>
+<p>Event对象，用来描述事件，并作为转发载体的对象：使用静态变量定义事件的type（相当于事件的名字），随用super调用父类的构造函数</p>
+</li>
+<li>
+<p>EventDispatcher对象，事件发送对象，事件的触发对象，必须有一个函数调用到了dispatchEvent(*:Event)，用来发送事件</p>
+</li>
+<li>
+<p>逻辑处理对象，这个对象没有需要继承的父类，只需要将事件逻辑处理函数暴露出来就行了（这个函数可以是private的函数）</p>
+</li>
+<li>
+<p>完整的事件流程：</p>
+</li>
+<li>
+<p>首先保证上述的三个概念都已经实现完毕了</p>
+</li>
+<li>
+<p>在主逻辑中实例化EventDispatcher对象：ed = new EventDispatcher对象</p>
+</li>
+<li>
+<p>在主逻辑中实例化逻辑处理对象：handler = new 逻辑处理对象</p>
+</li>
+<li>
+<p>绑定事件：ed.addEventListener(Event对象.事件类型, handler.逻辑处理函数)</p>
+</li>
+<li>
+<p>最后发送事件：ed.发送事件函数，这个函数里应该会调用dispatchEvent来真正发送一个事件</p>
+</li>
+</ul>
+   <div class="not-prose mt-12 flex items-center gap-4 rounded-xl border border-rule bg-surface p-5 font-sans text-sm" data-pagefind-ignore> <img src="/photo.jpg" alt="Jonathan Dai" width="48" height="48" class="h-12 w-12 shrink-0 rounded-full border border-rule object-cover" loading="lazy"> <p class="text-muted"> Some tech &amp; personal blog posts ·
+<a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="font-medium text-heading underline-offset-4 hover:text-accent hover:underline"> <strong>Jonathan Dai</strong> on GitHub
+</a> </p> </div> <nav aria-label="More posts" class="not-prose mt-16 flex flex-wrap gap-4"> <a href="/posts/2012/07/redis-book/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent"> <span class="text-xs font-semibold tracking-wider text-muted uppercase"> <span aria-hidden="true">←</span> Previous
+</span> <span class="font-semibold text-heading group-hover:text-accent">Redis Book</span> </a> <a href="/posts/2012/08/as3-mvc-robotlegs/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent items-end text-right"> <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+Next <span aria-hidden="true">→</span> </span> <span class="font-semibold text-heading group-hover:text-accent">ActionScript3 - MVC - robotlegs 学习笔记</span> </a> </nav> </div> </article>  </div>  </main> <footer class="mt-16 border-t border-rule pt-10 pb-20 text-sm text-muted sm:pb-12"> <div class="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-16"> <div> <a href="/" class="text-xl text-heading"><span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span></a> <p class="mt-3 text-body">Some tech &amp; personal blog posts</p> <p class="mt-1.5 text-xs text-muted">
+© 2027 Jonathan Dai. Built with
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://astro.build" target="_blank" rel="noreferrer noopener">Astro</a> &amp;
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://mermaid.js.org" target="_blank" rel="noreferrer noopener">Mermaid</a>.
+</p> </div> <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-8 sm:gap-x-16"> <div> <p id="footer-0" class="font-semibold text-heading"> Blog </p> <ul aria-labelledby="footer-0" class="mt-3 space-y-2.5"> <li> <a href="/blog/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> All posts </a> </li><li> <a href="/categories/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Categories </a> </li><li> <a href="/blog/tags/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Tags </a> </li><li> <a href="/rss.xml" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> RSS feed </a> </li> </ul> </div><div> <p id="footer-1" class="font-semibold text-heading"> Links </p> <ul aria-labelledby="footer-1" class="mt-3 space-y-2.5"> <li> <a href="/about/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> About </a> </li><li> <a href="https://github.com/agreatfool" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading" target="_blank" rel="noreferrer noopener"> GitHub </a> </li> </ul> </div> </nav> </div> </footer> </body> </html> 

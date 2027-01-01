@@ -1,0 +1,230 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="1. 前言 本文是系列文章Node.JS Profile的一部分，完整的文章列表请去总章查看。 本文是Node内存相关文章的其中一篇，主要负责介绍内存监控相关的API及实践操作。 2. 内存Metrics API 本节介绍几个非常有用的获取内存相关信息的API方法。 2.1 p…"><title>Node.JS Profile 1.3 Node内存监控实践 · Xenojoshua</title><link rel="canonical" href="https://xenojoshua.com/posts/2018/02/node-memory-monitor/"><meta property="og:type" content="article"><meta property="article:published_time" content="2018-02-24T00:00:00.000Z"><meta property="article:tag" content="JavaScript"><meta property="article:tag" content="Performance"><meta property="article:tag" content="Profile"><meta property="article:tag" content="Memory"><meta property="article:tag" content="Monitor"><meta property="article:tag" content="Metrics"><meta property="og:url" content="https://xenojoshua.com/posts/2018/02/node-memory-monitor/"><meta property="og:site_name" content="Xenojoshua"><meta property="og:title" content="Node.JS Profile 1.3 Node内存监控实践"><meta property="og:description" content="1. 前言 本文是系列文章Node.JS Profile的一部分，完整的文章列表请去总章查看。 本文是Node内存相关文章的其中一篇，主要负责介绍内存监控相关的API及实践操作。 2. 内存Metrics API 本节介绍几个非常有用的获取内存相关信息的API方法。 2.1 p…"><meta property="og:image" content="https://xenojoshua.com/media/default-social-image.jpg"><meta property="og:image:alt" content="Node.JS Profile 1.3 Node内存监控实践"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Xenojoshua RSS" href="/rss.xml"><script async src="https://www.googletagmanager.com/gtag/js?id=G-FHVTN0K4SH"></script><script>(function(){const gaId = "G-FHVTN0K4SH";
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          })();</script> <script>
+  const lightModePref = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Storage can be blocked (privacy settings, sandboxed frames); fall back to the system theme
+  // rather than letting an exception stop this script.
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  }
+
+  function getUserPref() {
+    return getStoredTheme() || (lightModePref.matches ? 'light' : 'dark');
+  }
+
+  function setTheme(newTheme) {
+    if (newTheme !== 'light' && newTheme !== 'dark') {
+      return console.warn(
+        `Invalid theme value '${newTheme}' received. Expected 'light' or 'dark'.`,
+      );
+    }
+
+    const root = document.documentElement;
+
+    // root already set to newTheme, exit early
+    if (newTheme === root.getAttribute('data-theme')) {
+      return;
+    }
+
+    root.setAttribute('data-theme', newTheme);
+  }
+
+  // initial setup
+  setTheme(getUserPref());
+
+  // listen for pageshow event, browser restored page from bfcache
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      setTheme(getUserPref());
+    }
+  });
+
+  // listen for theme-change custom event, fired by src/components/ThemeToggle.astro
+  // Only the toggle saves a theme, so visitors who never use it keep following their system.
+  document.addEventListener('theme-change', (e) => {
+    setTheme(e.detail.theme);
+    try {
+      localStorage.setItem('theme', e.detail.theme);
+    } catch {
+      // Not saved; the choice lasts until the next page load.
+    }
+  });
+
+  // listen for prefers-color-scheme change.
+  lightModePref.addEventListener('change', (e) => {
+    if (!getStoredTheme()) {
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+  });
+</script><style>:root{--mermaid-page:#fff;--mermaid-text:#2b2e33;--mermaid-line:#566066;--mermaid-node:#f3eef7;--mermaid-accent:#c24c66;--mermaid-secondary:#e7f1ec;--mermaid-secondary-border:#5d8682;--mermaid-tertiary:#f5f5f8;--mermaid-tertiary-border:#5d8682;--mermaid-edge-label:#f5f5f8;--mermaid-cluster:#f0f0f4;--mermaid-cluster-title:#b3405f;--mermaid-band:#f5f5f8;--mermaid-band-alt:#fff;--mermaid-grid:#d5d8dc;--mermaid-done:#e4e6ea;--mermaid-done-border:#8b949b;--mermaid-active-border:#2f7f78;--mermaid-critical:#f8dcd6;--mermaid-critical-border:#c0392b;--mermaid-excluded:#eceef1;--mermaid-today:#c24c66;--mermaid-note:#fdf1dc;--mermaid-row-odd:#fff;--mermaid-row-even:#f5f5f8;--mermaid-series-0:#c24c66;--mermaid-series-1:#2f7f78;--mermaid-series-2:#ac641b;--mermaid-series-3:#4c63b6;--mermaid-series-4:#8a4fb0;--mermaid-series-5:#2c844b;--mermaid-series-6:#b5477f;--mermaid-series-7:#5f6670;--mermaid-on-series:#fff}html[data-theme=dark]{--mermaid-page:#18181b;--mermaid-text:#d3d6db;--mermaid-line:#9aa4ac;--mermaid-node:#2b2f37;--mermaid-accent:#5dc49b;--mermaid-secondary:#2f3a39;--mermaid-secondary-border:#db8ab0;--mermaid-tertiary:#262b33;--mermaid-tertiary-border:#5dc49b;--mermaid-edge-label:#22262e;--mermaid-cluster:#262b33;--mermaid-cluster-title:#5dc49b;--mermaid-band:#22262e;--mermaid-band-alt:#1b1e24;--mermaid-grid:#3a4048;--mermaid-done:#3a4048;--mermaid-done-border:#9aa4ac;--mermaid-active-border:#5dc49b;--mermaid-critical:#4a2a2d;--mermaid-critical-border:#f08f7f;--mermaid-excluded:#2b2f37;--mermaid-today:#f08f7f;--mermaid-note:#3b3424;--mermaid-row-odd:#22262e;--mermaid-row-even:#2b2f37;--mermaid-series-0:#5dc49b;--mermaid-series-1:#db8ab0;--mermaid-series-2:#e0b45c;--mermaid-series-3:#7fa8f0;--mermaid-series-4:#b996e6;--mermaid-series-5:#6cc4d4;--mermaid-series-6:#f08f7f;--mermaid-series-7:#a3aab2;--mermaid-on-series:#1b1e24}
+</style><link rel="stylesheet" href="/_astro/_..DlQOX1Vi.css"><link rel="stylesheet" href="/_astro/Base.Bnmk32U1.css"><script type="module" src="/_astro/page.CEza4sd5.js"></script></head> <body class="mx-auto flex min-h-screen max-w-3xl flex-col bg-page px-4 text-body antialiased lg:max-w-5xl"> <a href="#main" class="sr-only rounded bg-surface px-3 py-2 font-medium text-heading focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">Skip to content</a> <header class="py-4 lg:py-6"> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.V5f-U7yv.js"></script><script type="module">var e=()=>document.documentElement.getAttribute(`data-theme`)===`dark`,t=class extends HTMLElement{#e=null;#t=null;connectedCallback(){queueMicrotask(()=>{let t=this.querySelector(`button`);if(t){t.setAttribute(`role`,`switch`),t.setAttribute(`aria-checked`,String(e())),this.#t=new MutationObserver(()=>{t.setAttribute(`aria-checked`,String(e()))}),this.#t.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),this.#e=new AbortController;let{signal:n}=this.#e;t.addEventListener(`click`,()=>{let n=new CustomEvent(`theme-change`,{detail:{theme:e()?`light`:`dark`}});document.dispatchEvent(n),t.removeAttribute(`data-preview`)},{signal:n}),t.addEventListener(`pointerenter`,e=>{e.pointerType!==`touch`&&t.setAttribute(`data-preview`,``)},{signal:n}),t.addEventListener(`pointerleave`,()=>t.removeAttribute(`data-preview`),{signal:n})}else console.warn(`Theme Toggle: No button found`)})}disconnectedCallback(){this.#t?.disconnect(),this.#t=null,this.#e?.abort(),this.#e=null}};customElements.define(`theme-toggle`,t);</script><site-menu class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-4 lg:gap-x-6"> <a href="/" class="mr-auto flex min-h-9 items-center text-xl text-heading sm:text-2xl"> <span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span> </a> <nav id="site-nav" aria-label="Site" class="order-last w-full lg:order-none lg:w-auto"> <ul class="flex flex-wrap gap-x-7 gap-y-1 text-sm font-medium max-lg:mt-2 max-lg:flex-col max-lg:gap-y-0 max-lg:border-y max-lg:border-rule max-lg:py-2 max-lg:text-base"> <li> <a href="/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Home </a> </li><li> <a href="/blog/" aria-current="true" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Blog </a> </li><li> <a href="/categories/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Categories </a> </li><li> <a href="/blog/tags/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Tags </a> </li><li> <a href="/about/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> About </a> </li> <li> <a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 py-1 text-muted hover:text-accent max-lg:py-2.5"> <svg aria-hidden="true" focusable="false" class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.56 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path> </svg> <span class="lg:sr-only">GitHub</span> </a> </li> </ul> </nav> <button aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" class="search-open" id="search-open" type="button"> <svg aria-hidden="true" class="search-open-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- The word is only for assistive tech. The key shows where there's a mouse and room. --> <span class="search-open-name">Search</span><kbd class="search-open-key" aria-hidden="true">⌘K</kbd> </button> <!-- Inline, so that the key is right before the button is first drawn, and the header never shifts. --> <script>
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+    const key = document.querySelector('.search-open-key');
+    key.textContent = 'Ctrl K';
+    key.classList.add('is-long');
+  }
+</script> <dialog aria-labelledby="search-name" class="search-dialog" id="search-dialog"> <h2 class="sr-only" id="search-name">Search</h2> <form class="search-bar" role="search"> <svg aria-hidden="true" class="search-field-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- Not type="search", where Escape clears the text in some browsers and closes in others. --> <input aria-describedby="search-status" aria-label="Search" autocapitalize="off" autocomplete="off" autocorrect="off" class="search-input" data-1p-ignore enterkeyhint="search" id="search-input" inputmode="search" placeholder="Search" role="searchbox" spellcheck="false" type="text"> <button class="search-close" id="search-close" type="button"> <span class="sr-only">Close search</span> <!-- One of these shows: the key where there's a mouse and a wide window, else the X. --> <kbd>Esc</kbd> <svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24"> <path d="M6 18L18 6M6 6l12 12"></path> </svg> </button> </form> <div class="search-body" id="search-body"> <p class="search-status" id="search-status" role="status"></p> <!-- With a mouse, search.ts makes this a listbox, with "Show more" as its last option. --> <div id="search-list"> <ul class="search-hits" id="search-hits" role="list"></ul> <button class="search-more" hidden id="search-more" type="button"></button> </div> <nav aria-labelledby="search-pages-name" class="search-pages" id="search-pages"> <p class="search-pages-name" id="search-pages-name">Pages</p> <ul role="list"> <li> <a href="/posts/2022/09/workout/">轻量级健身综合入门指引</a> </li><li> <a href="/posts/2020/03/japanese/">日语自学笔记</a> </li><li> <a href="/posts/2018/01/node-v8-gc/">Node.JS Profile 1.2 V8 GC详解</a> </li><li> <a href="/posts/2016/11/mobile-reverse-code-engineering/">移动应用逆向工程</a> </li><li> <a href="/blog/">All Posts (Blog)</a> </li><li> <a href="/categories/">Categories</a> </li><li> <a href="/blog/tags/">Tags</a> </li> </ul> </nav> </div> <!-- Where there's a mouse and room, this line has the close button, in place of the one above. --> <div class="search-keys" id="search-keys"> <!-- The keys are drawn, because a font puts ↵ higher than ↑ and ↓. --><p aria-hidden="true" class="search-hints"> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,19 12,5"></polyline> <polyline points="6,11 12,5 18,11"></polyline> </svg></kbd><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,5 12,19"></polyline> <polyline points="6,13 12,19 18,13"></polyline> </svg></kbd></span>to move
+</span> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="19,6 19,13 5,13"></polyline> <polyline points="10,8 5,13 10,18"></polyline> </svg></kbd></span>to open
+</span> </p> <button class="search-keys-close" id="search-keys-close" type="button"> <kbd>Esc</kbd> to close
+</button> </div> </dialog> <button type="button" aria-controls="site-nav" class="group h-9 w-9 cursor-pointer p-1.5 hover:text-accent lg:hidden" hidden> <span class="sr-only">Menu</span> <svg aria-hidden="true" focusable="false" class="h-6 w-6 group-aria-expanded:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M4 7h16M4 12h16M4 17h16"></path> </svg> <svg aria-hidden="true" focusable="false" class="hidden h-6 w-6 group-aria-expanded:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M6 6l12 12M18 6L6 18"></path> </svg> </button> <span aria-hidden="true" class="hidden h-5 w-px bg-rule lg:block"></span> <theme-toggle data-astro-cid-l6lhmie6="true"> <button class="relative h-9 w-9 cursor-pointer" type="button" data-astro-cid-l6lhmie6> <span class="sr-only" data-astro-cid-l6lhmie6>Dark Theme</span> <svg aria-hidden="true" class="absolute inset-1 h-7 w-7" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" data-astro-cid-l6lhmie6> <defs data-astro-cid-l6lhmie6>  <mask id="theme-disc-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <rect x="-6" y="-6" width="36" height="36" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></rect> <circle class="shadow" cx="17.5" cy="8.5" r="6.75" fill="#000" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> <mask id="theme-shadow-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <circle class="disc-area" cx="12" cy="12" r="9.75" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> </defs> <g mask="url(#theme-disc-1)" data-astro-cid-l6lhmie6> <circle class="disc" cx="12" cy="12" r="9" data-astro-cid-l6lhmie6></circle> </g> <g mask="url(#theme-shadow-1)" data-astro-cid-l6lhmie6> <circle class="shadow" cx="17.5" cy="8.5" r="7.5" data-astro-cid-l6lhmie6></circle> </g> <path class="rays" d="M22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1" data-astro-cid-l6lhmie6></path> <path class="star" d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" data-astro-cid-l6lhmie6></path> <path class="star" d="M19 11h2m-1 -1v2" data-astro-cid-l6lhmie6></path> </svg> </button> </theme-toggle> </site-menu> </header><script type="module">var e=class extends HTMLElement{#e=null;#t=()=>this.#i(!this.hasAttribute(`data-open`));#n=e=>{e.key===`Escape`&&this.hasAttribute(`data-open`)&&(this.#i(!1),this.#e?.focus())};connectedCallback(){queueMicrotask(()=>this.#r())}#r(){this.isConnected&&(this.#e=this.querySelector(`button[aria-controls]`),this.#e?(this.#e.hidden=!1,this.#e.setAttribute(`aria-expanded`,`false`),this.setAttribute(`data-enhanced`,``),this.#e.addEventListener(`click`,this.#t),this.addEventListener(`keydown`,this.#n)):console.warn(`Site Menu: No button[aria-controls] found`))}disconnectedCallback(){this.#e?.removeEventListener(`click`,this.#t),this.removeEventListener(`keydown`,this.#n),this.#e=null}#i(e){this.toggleAttribute(`data-open`,e),this.#e?.setAttribute(`aria-expanded`,String(e))}};customElements.define(`site-menu`,e);</script> <button type="button" data-back-to-top class="invisible fixed right-4 bottom-4 z-30 flex h-12 w-12 translate-y-2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-accent bg-page text-accent opacity-0 transition-[opacity,translate,visibility,background-color,color] duration-200 hover:bg-accent hover:text-on-accent data-show:visible data-show:translate-y-0 data-show:opacity-100 motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden"> <span class="sr-only">Back to top</span> <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19V5M6 11l6-6 6 6"></path> </svg> </button><script type="module">var e=document.querySelector(`[data-back-to-top]`),t=document.querySelector(`header`);e&&t&&(new IntersectionObserver(([t])=>{e.toggleAttribute(`data-show`,!t?.isIntersecting)}).observe(t),e.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})}));</script> <main id="main" tabindex="-1" class="w-full flex-1 py-6 focus:outline-none"> <div class="lg:grid lg:gap-10 lg:grid-cols-[minmax(0,1fr)_13rem] xl:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]">  <article class="prose md:prose-lg prose-code:before:content-none prose-code:after:content-none max-w-none min-w-0 xl:col-start-2" data-pagefind-body data-pagefind-meta="description[data-description]" data-description="1. 前言 本文是系列文章Node.JS Profile的一部分，完整的文章列表请去总章查看。 本文是Node内存相关文章的其中一篇，主要负责介绍内存监控相关的API及实践操作。 2. 内存Metrics API 本节介绍几个非常有用的获取内存相关信息的API方法。 2.1 p…"> <details data-toc-bar data-pagefind-ignore class="toc-bar group not-prose lg:hidden"> <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm [&amp;::-webkit-details-marker]:hidden">  <span data-toc-current class="min-w-0 truncate font-medium"> Node.JS Profile 1.3 Node内存监控实践 </span> <span class="inline-flex shrink-0 items-center gap-1.5 text-muted group-open:text-heading">
+On this page
+<svg aria-hidden="true" focusable="false" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"> <path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path> </svg> </span> </summary> <div class="toc-bar-panel"> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#21-processmemoryusage" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.1 process.memoryUsage </a> </li><li> <a href="#22-requirev8getheapstatistics" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.2 require(“v8”).getHeapStatistics </a> </li><li> <a href="#23-requirev8getheapspacestatistics" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.3 require(“v8”).getHeapSpaceStatistics </a> </li><li> <a href="#24-top--ps" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.4 top &amp; ps </a> </li><li> <a href="#31-范例" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1 范例 </a> </li><li> <a href="#32-查找问题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.2 查找问题 </a> </li><li> <a href="#41-node内存" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.1 Node内存 </a> </li><li> <a href="#42-node-gc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.2 Node GC </a> </li><li> <a href="#51-内存泄露-or-正常运行-范例脚本-id51" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.1 内存泄露 or 正常运行 范例脚本 {#ID51} </a> </li><li> <a href="#52-gc解析管道脚本-id52" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.2 GC解析管道脚本 {#ID52} </a> </li><li> <a href="#53-nimnodejs-调试管理工具-id53" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.3 NIM(Node.js 调试管理工具) {#ID53} </a> </li> </ul> </nav> </div> </details>   <p class="not-prose mb-3 text-sm font-semibold tracking-wider uppercase"> <a href="/blog/" class="text-accent hover:underline"> <span aria-hidden="true">←</span> Blog </a> </p> <h1 class="mb-2 text-3xl font-bold">Node.JS Profile 1.3 Node内存监控实践</h1> <p class="mb-6 max-w-3xl text-muted" data-pagefind-ignore>1. 前言 本文是系列文章Node.JS Profile的一部分，完整的文章列表请去总章查看。 本文是Node内存相关文章的其中一篇，主要负责介绍内存监控相关的API及实践操作。 2. 内存Metrics API 本节介绍几个非常有用的获取内存相关信息的API方法。 2.1 p…</p>  <div class="not-prose mb-8 border-b border-rule pb-6 text-sm text-muted" data-pagefind-ignore> <p class="overflow-hidden font-sans"> <span class="-ml-4 flex flex-wrap items-center gap-y-1"> <span class="relative flex items-center gap-2 pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span>  <time datetime="2018-02-24">2018/2/24</time> </span> <span class="relative pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span> <a href="/categories/javascript/" class="font-medium text-accent underline-offset-4 hover:underline"> JavaScript </a> </span>   </span> </p> <ul aria-label="Tags" class="not-prose mt-3 flex flex-wrap gap-2"> <li class="relative z-10 flex"> <a href="/blog/tags/javascript/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> JavaScript </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/performance/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Performance </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/profile/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Profile </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/memory/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Memory </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/monitor/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Monitor </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/metrics/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Metrics </a> </li> </ul> </div>   <div id="page-text" class="contents">   <h1 id="1-前言">1. 前言</h1>
+<p>本文是系列文章<a href="/2018/01/node-profile/">Node.JS Profile</a>的一部分，完整的文章列表请去总章查看。</p>
+<p>本文是Node内存相关文章的其中一篇，主要负责介绍内存监控相关的API及实践操作。</p>
+<h1 id="2-内存metrics-api">2. 内存Metrics API</h1>
+<p>本节介绍几个非常有用的获取内存相关信息的API方法。</p>
+<h2 id="21-processmemoryusage">2.1 <a href="https://nodejs.org/docs/v8.4.0/api/process.html#process_process_memoryusage" rel="noreferrer noopener" target="_blank">process.memoryUsage</a></h2>
+<ul>
+<li>rss：node进程总内存占用量</li>
+<li>heapTotal：总堆内存占用量（已申请下来的）</li>
+<li>heapUsed：实际堆内存使用量</li>
+<li>external：扩展等外部程序的内存占用量</li>
+</ul>
+<p>常用来查看基础的内存信息，特别是rss很有用。</p>
+<h2 id="22-requirev8getheapstatistics">2.2 <a href="https://nodejs.org/docs/v8.4.0/api/v8.html#v8_v8_getheapstatistics" rel="noreferrer noopener" target="_blank">require(“v8”).getHeapStatistics</a></h2>
+<ul>
+<li>total_heap_size：总堆内存占用量（已申请下来的），同<code>process.memoryUsage().heapTotal</code></li>
+<li>total_heap_size_executable：字节码、优化后的代码等可执行的内容占用的内存量</li>
+<li>total_physical_size：找到部分解释说是<code>Commited size</code>，测试下来该值
+<ul>
+<li>used_heap_size &lt; total_physical_size &lt; total_heap_size</li>
+<li>Committed memory is, essentially, all the memory which has been allocated by applications, whether it’s used or not.</li>
+</ul>
+</li>
+<li>total_available_size：剩余可用的堆内存量，包括尚未向操作系统申请的部分，其实就是<code>heap_size_limit - used_heap_size</code></li>
+<li>used_heap_size：实际堆内存使用量，同<code>process.memoryUsage().heapUsed</code></li>
+<li>heap_size_limit：最大可用堆内存（上限）</li>
+<li>malloced_memory：实际测试是一个很小的值，有解释说是：current amount of memory, obtained via malloc</li>
+<li>peak_malloced_memory：没搜到任何说明，有必要可以读下node源码</li>
+<li>does_zap_garbage：覆盖堆垃圾的模式的开关</li>
+</ul>
+<p>常用来查看堆上限大小。</p>
+<h2 id="23-requirev8getheapspacestatistics">2.3 <a href="https://nodejs.org/docs/v8.4.0/api/v8.html#v8_v8_getheapspacestatistics" rel="noreferrer noopener" target="_blank">require(“v8”).getHeapSpaceStatistics</a></h2>
+<p>按内存空间分类<code>space</code>种类不同，给出不同空间的内存使用状况统计。实用性不大，一般来说实际使用中需要关心的其实只有old space，且仅仅只有large object space。</p>
+<h2 id="24-top--ps">2.4 top &amp; ps</h2>
+<p>使用系统ps命令更快获取进程的内存占用情况：</p>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.761lg.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">ps -p $(pgrep -lfa node | grep leak-and-gc.js | awk '{print $1}') -o rss,vsz</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="ps -p $(pgrep -lfa node | grep leak-and-gc.js | awk &#x27;{print $1}&#x27;) -o rss,vsz"><div></div></button></div></figure></div>
+<p>以及：</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">top -pid $(pgrep -lfa node | grep leak-and-gc.js | awk '{print $1}')</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="top -pid $(pgrep -lfa node | grep leak-and-gc.js | awk &#x27;{print $1}&#x27;)"><div></div></button></div></figure></div>
+<h1 id="3-内存泄露--chrome-dev-tool">3. 内存泄露 &amp; Chrome Dev Tool</h1>
+<p>本节会提供实际的内存泄露例子，并指导如何使用工具进行问题点的查找。</p>
+<h2 id="31-范例">3.1 范例</h2>
+<p>内存泄露的实际例子可以使用下面<a href="#ID51">5.1里的脚本</a>进行试验。</p>
+<h2 id="32-查找问题">3.2 查找问题</h2>
+<p>使用node的<a href="https://nodejs.org/en/docs/inspector/" rel="noreferrer noopener" target="_blank">inspector</a>来进行运行状态分析（当然，这工具可以做更多的事情）。关于Chrome Dev Tool，可以看<a href="https://developers.google.com/web/tools/chrome-devtools/" rel="noreferrer noopener" target="_blank">官方教程</a>。</p>
+<blockquote>
+<p>DEBUG=* node --inspect xxx.js</p>
+</blockquote>
+<p>然后打开浏览器<code>chrome://inspect/</code>，找到你的脚本进行调试。也可以使用<a href="#ID53">5.3里提到的工具</a>，简化操作。</p>
+<p>在打开的分析面板里，选中<code>Memory</code>tab，一共有3个选项可以操作：</p>
+<ul>
+<li>Take heap snapshot
+<ul>
+<li>获取node进程的堆快照</li>
+<li>点击之后需要等一段时间采集数据，然后就可以看到heap数据</li>
+<li>这个选项信息最全，一般是最常用的内存观察选项</li>
+<li>一般来说按最右边的<code>Retained Size</code>从大到小排序，就找到很有用的信息了</li>
+</ul>
+</li>
+<li>Record allocation profile
+<ul>
+<li>以内存使用者的角度查看内存的分配情况</li>
+<li>在需要知道内存使用大户是哪个部分的业务的情况下很有用</li>
+<li>一样需要点击之后等一段时间进行采集</li>
+</ul>
+</li>
+<li>Record allocation timeline
+<ul>
+<li>以时间轴为单位查看单位时间内的内存分配量</li>
+<li>在需要知道node的内存与时间关系的情况下很有用</li>
+</ul>
+</li>
+</ul>
+<p>结果页面上会有多个列，里面的意义这里简单介绍下，方便理解和查找问题：</p>
+<ul>
+<li>Constructor：对象构造函数名称</li>
+<li>Distance：对象到根节点的引用层级</li>
+<li>Objects Count：对象的数量</li>
+<li>Shallow Size： 对象本身所占用的内存，这里不包含其引用对象所占的内存</li>
+<li>Retained Size： 对象所占总内存</li>
+<li>Retainers：对象的引用层级关系</li>
+</ul>
+<p>和RSS类似，这里的<code>Retained Size</code>是最重要需要关注的值。</p>
+<p>在线上运行时有的时候如果需要看堆快照的话，可以使用第三方库<a href="https://github.com/bnoordhuis/node-heapdump" rel="noreferrer noopener" target="_blank">bnoordhuis/node-heapdump</a>在runtime使用代码导出快照。然后使用Chrome Dev Tool打开这个快照文件来查看内容。</p>
+<p>Chrome Dev Tool可以加载多个堆快照，并对他们进行比对分析，这对内存量增长变化的分析非常有用。可以在程序里隔一定时间获取一次堆快照，然后线下慢慢分析。</p>
+<p>更详细的可以看博客：</p>
+<ul>
+<li><a href="https://blog.yld.io/2015/08/10/debugging-memory-leaks-in-node-js-a-walkthrough" rel="noreferrer noopener" target="_blank">DEBUGGING MEMORY LEAKS IN NODE.JS - A WALKTHROUGH</a>，这篇文章里的node和chrome版本有点老，但大致的观点和步骤都是没有问题的</li>
+<li><a href="https://zhuanlan.zhihu.com/p/27310544" rel="noreferrer noopener" target="_blank">Node.js 性能调优之内存篇(二)——heapdump</a>，这篇中文的更容易阅读，界面和操作等细节更多</li>
+</ul>
+<h1 id="4-核心内存metrics">4. 核心内存Metrics</h1>
+<p>本节整理出监控Node内存的时候需要关心的核心Metrics。</p>
+<h2 id="41-node内存">4.1 Node内存</h2>
+<ul>
+<li>rss：node进程总内存占用量</li>
+<li>heapTotal：总堆内存占用量（已申请下来的）</li>
+<li>heapUsed：实际堆内存使用量</li>
+<li>external：扩展等外部程序的内存占用量，在某些情况下rss很大但堆内存很小的时候，就需要定点关注外部插件使用的内存了</li>
+<li>heapSizeLimit：堆内存上限，建议在node启动的时候每次都确定好堆内存大小</li>
+</ul>
+<p>按空间分类的堆内存信息可以酌情收集，如果有需要分析单独的<code>新生代</code>或<code>老生代</code>内存情况的话。</p>
+<h2 id="42-node-gc">4.2 Node GC</h2>
+<p>所有的GC相关Metrics采集都应该按GC触发的时间节点进行收集，毕竟数据来自GC行为，没有GC行为那也就没数据可采集，所以不可能做到类似CPU和Node进程内存这样的按时间定时进行采集。</p>
+<ul>
+<li>gcTime：GC发生的时间，精度可能需要提高到ms级别，而不是second级别</li>
+<li>gcType：GC类型，一般来说新生代的scavenge回收可以忽略，这个类型GC的量级及可优化性都比较低</li>
+<li>gcPause：GC中断时长，需要按不同GC类型进行分类收集，老生代的<code>markSweepCompact</code>数据最为关键</li>
+<li>sizeBefore：GC前内存大小 bytes</li>
+<li>sizeAfter：GC后内存大小 bytes</li>
+<li>holesBefore：GC前内存空洞大小 bytes</li>
+<li>holesAfter：GC后内存空洞大小 bytes</li>
+<li>allocated：GC间，内存分配量 bytes</li>
+<li>promoted：GC间，对象晋升量 bytes</li>
+<li>allocationThroughput：GC间，新生代内存申请速率 bytes/ms</li>
+<li>promotionRatio：当前GC中内存从新生代晋升到老生代的百分比 %</li>
+<li>incrementalWalltime：增量标记时长 ms</li>
+<li>compactionSpeed：内存Compacting速率 bytes/ms</li>
+</ul>
+<h1 id="5-工具">5. 工具</h1>
+<h2 id="51-内存泄露-or-正常运行-范例脚本-id51">5.1 内存泄露 or 正常运行 范例脚本 {#ID51}</h2>
+<p>为了观察内存泄露和GC日志，需要一个范例运行的脚本，我这里制作了一个。如何使用请查看该脚本头部的注释：</p>
+<script src="https://gist.github.com/agreatfool/024d11c54c1a8e474ded5269d54f5c99.js"> </script>
+<h2 id="52-gc解析管道脚本-id52">5.2 GC解析管道脚本 {#ID52}</h2>
+<p>可配合<a href="#ID51">5.1的脚本</a>一起使用，当然使用你自己的业务脚本也是OK的。</p>
+<script src="https://gist.github.com/agreatfool/0980b5bd950d120b8751114817e0f30c.js"> </script>
+<h2 id="53-nimnodejs-调试管理工具-id53">5.3 <a href="https://chrome.google.com/webstore/detail/nodejs-v8-inspector-manag/gnhhdgbaldcilmgcpfddgdbkhjohddkj" rel="noreferrer noopener" target="_blank">NIM(Node.js 调试管理工具)</a> {#ID53}</h2>
+<p>可在node进程使用<code>--inspect</code> flag时，自动打开chrome的调试tab。</p>
+<h1 id="6-资料">6. 资料</h1>
+<ul>
+<li><a href="https://nodejs.org/en/docs/inspector/" rel="noreferrer noopener" target="_blank">Debugging Node.js Apps</a></li>
+<li><a href="https://developers.google.com/web/tools/chrome-devtools/" rel="noreferrer noopener" target="_blank">Dev工具官方教程</a></li>
+<li><a href="https://developers.google.com/web/tools/chrome-devtools/memory-problems/" rel="noreferrer noopener" target="_blank">解决内存问题</a></li>
+<li><a href="https://blog.yld.io/2015/08/10/debugging-memory-leaks-in-node-js-a-walkthrough" rel="noreferrer noopener" target="_blank">DEBUGGING MEMORY LEAKS IN NODE.JS - A WALKTHROUGH</a></li>
+<li><a href="https://zhuanlan.zhihu.com/p/27310544" rel="noreferrer noopener" target="_blank">Node.js 性能调优之内存篇(二)——heapdump</a></li>
+<li><a href="https://zhuanlan.zhihu.com/shimo" rel="noreferrer noopener" target="_blank">石墨文档技术酒馆</a></li>
+<li><a href="https://github.com/bnoordhuis/node-heapdump" rel="noreferrer noopener" target="_blank">bnoordhuis/node-heapdump</a></li>
+<li><a href="https://zhuanlan.zhihu.com/p/33816534" rel="noreferrer noopener" target="_blank">V8 内存浅析</a></li>
+</ul>
+<blockquote>
+<p>EOF</p>
+</blockquote>
+   <div class="not-prose mt-12 flex items-center gap-4 rounded-xl border border-rule bg-surface p-5 font-sans text-sm" data-pagefind-ignore> <img src="/photo.jpg" alt="Jonathan Dai" width="48" height="48" class="h-12 w-12 shrink-0 rounded-full border border-rule object-cover" loading="lazy"> <p class="text-muted"> Some tech &amp; personal blog posts ·
+<a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="font-medium text-heading underline-offset-4 hover:text-accent hover:underline"> <strong>Jonathan Dai</strong> on GitHub
+</a> </p> </div> <nav aria-label="More posts" class="not-prose mt-16 flex flex-wrap gap-4"> <a href="/posts/2018/02/grpc-req-res-modes/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent"> <span class="text-xs font-semibold tracking-wider text-muted uppercase"> <span aria-hidden="true">←</span> Previous
+</span> <span class="font-semibold text-heading group-hover:text-accent">gRPC的几种请求响应模式</span> </a> <a href="/posts/2018/02/node-profile-practice/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent items-end text-right"> <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+Next <span aria-hidden="true">→</span> </span> <span class="font-semibold text-heading group-hover:text-accent">Node.JS Profile 4.1 Profile实践</span> </a> </nav> </div> </article> <aside class="hidden lg:block xl:col-start-3 xl:w-44 2xl:w-52"> <div data-toc-scroll class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-2"> <p class="mb-3 text-sm font-semibold">On this page</p> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#21-processmemoryusage" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.1 process.memoryUsage </a> </li><li> <a href="#22-requirev8getheapstatistics" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.2 require(“v8”).getHeapStatistics </a> </li><li> <a href="#23-requirev8getheapspacestatistics" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.3 require(“v8”).getHeapSpaceStatistics </a> </li><li> <a href="#24-top--ps" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 2.4 top &amp; ps </a> </li><li> <a href="#31-范例" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1 范例 </a> </li><li> <a href="#32-查找问题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.2 查找问题 </a> </li><li> <a href="#41-node内存" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.1 Node内存 </a> </li><li> <a href="#42-node-gc" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.2 Node GC </a> </li><li> <a href="#51-内存泄露-or-正常运行-范例脚本-id51" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.1 内存泄露 or 正常运行 范例脚本 {#ID51} </a> </li><li> <a href="#52-gc解析管道脚本-id52" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.2 GC解析管道脚本 {#ID52} </a> </li><li> <a href="#53-nimnodejs-调试管理工具-id53" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.3 NIM(Node.js 调试管理工具) {#ID53} </a> </li> </ul> </nav> </div> </aside> </div>  </main> <footer class="mt-16 border-t border-rule pt-10 pb-20 text-sm text-muted sm:pb-12"> <div class="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-16"> <div> <a href="/" class="text-xl text-heading"><span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span></a> <p class="mt-3 text-body">Some tech &amp; personal blog posts</p> <p class="mt-1.5 text-xs text-muted">
+© 2027 Jonathan Dai. Built with
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://astro.build" target="_blank" rel="noreferrer noopener">Astro</a> &amp;
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://mermaid.js.org" target="_blank" rel="noreferrer noopener">Mermaid</a>.
+</p> </div> <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-8 sm:gap-x-16"> <div> <p id="footer-0" class="font-semibold text-heading"> Blog </p> <ul aria-labelledby="footer-0" class="mt-3 space-y-2.5"> <li> <a href="/blog/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> All posts </a> </li><li> <a href="/categories/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Categories </a> </li><li> <a href="/blog/tags/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Tags </a> </li><li> <a href="/rss.xml" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> RSS feed </a> </li> </ul> </div><div> <p id="footer-1" class="font-semibold text-heading"> Links </p> <ul aria-labelledby="footer-1" class="mt-3 space-y-2.5"> <li> <a href="/about/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> About </a> </li><li> <a href="https://github.com/agreatfool" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading" target="_blank" rel="noreferrer noopener"> GitHub </a> </li> </ul> </div> </nav> </div> </footer> </body> </html> <script type="module">function e(e){let t=e.cloneNode(!0);for(let e of t.querySelectorAll(`[aria-hidden="true"]`))e.remove();return t.textContent.trim()}(function(){let t=[...document.querySelectorAll(`nav[data-toc] a[href^="#"]`)];if(t.length===0)return;let n=e=>decodeURIComponent(e.hash.slice(1)),r=[...new Set(t.map(n))].map(e=>document.getElementById(e)).filter(e=>e!==null),i=document.querySelector(`details[data-toc-bar]`),a=i?.querySelector(`summary`),o=i?.querySelector(`[data-toc-current]`),s=o?.textContent.trim()??``,c=null,l=()=>{let i=document.documentElement,a=window.scrollY+window.innerHeight>=i.scrollHeight-2&&window.scrollY>0?r.at(-1)?.id:function(e,t){let n;for(let{id:r,top:i}of e){if(i>t)break;n=r}return n}(r.map(e=>({id:e.id,top:e.getBoundingClientRect().top})),96);if(a===c)return;c=a;let l=``;for(let r of t)if(n(r)===a){r.setAttribute(`aria-current`,`true`),l=e(r);let t=r.closest(`[data-toc-scroll]`);if(t&&t.scrollHeight>t.clientHeight){let e=t.getBoundingClientRect(),n=r.getBoundingClientRect();if(n.top<e.top+48||n.bottom>e.bottom-48){let r=t.scrollTop+(n.top-e.top)-t.clientHeight/2+n.height/2;t.scrollTo({top:Math.max(0,r),behavior:`smooth`})}}}else r.removeAttribute(`aria-current`);o&&(o.textContent=l||s)},u=!1,d=()=>{u||(u=!0,requestAnimationFrame(()=>{u=!1,l()}))};window.addEventListener(`scroll`,d,{passive:!0}),window.addEventListener(`resize`,d,{passive:!0}),typeof ResizeObserver<`u`&&new ResizeObserver(d).observe(document.body),l(),i&&(i.addEventListener(`click`,e=>{e.target instanceof Element&&e.target.closest(`a[href^="#"]`)&&(i.open=!1)}),i.addEventListener(`keydown`,e=>{e.key===`Escape`&&i.open&&(i.open=!1,a?.focus())}),document.addEventListener(`click`,e=>{i.open&&e.target instanceof Node&&!i.contains(e.target)&&(i.open=!1)}))})();</script>

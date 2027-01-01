@@ -1,0 +1,280 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="1. 前言 本文是Go语言系列文章Golang Notes的其中一篇，完整的文章列表请去总章查看。 后续 模块 相关技术文字内容主要参考自官方wiki说明：Go 1.11 Modules。强烈建议有时间的可以自己通读一遍，任何第三方的讲解都不可能比这篇原文更详细、更细节。这是我…"><title>Golang Modules · Xenojoshua</title><link rel="canonical" href="https://xenojoshua.com/posts/2019/03/golang-modules/"><meta property="og:type" content="article"><meta property="article:published_time" content="2019-03-08T00:00:00.000Z"><meta property="article:tag" content="Golang"><meta property="og:url" content="https://xenojoshua.com/posts/2019/03/golang-modules/"><meta property="og:site_name" content="Xenojoshua"><meta property="og:title" content="Golang Modules"><meta property="og:description" content="1. 前言 本文是Go语言系列文章Golang Notes的其中一篇，完整的文章列表请去总章查看。 后续 模块 相关技术文字内容主要参考自官方wiki说明：Go 1.11 Modules。强烈建议有时间的可以自己通读一遍，任何第三方的讲解都不可能比这篇原文更详细、更细节。这是我…"><meta property="og:image" content="https://xenojoshua.com/media/default-social-image.jpg"><meta property="og:image:alt" content="Golang Modules"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Xenojoshua RSS" href="/rss.xml"><script async src="https://www.googletagmanager.com/gtag/js?id=G-FHVTN0K4SH"></script><script>(function(){const gaId = "G-FHVTN0K4SH";
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          })();</script> <script>
+  const lightModePref = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Storage can be blocked (privacy settings, sandboxed frames); fall back to the system theme
+  // rather than letting an exception stop this script.
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  }
+
+  function getUserPref() {
+    return getStoredTheme() || (lightModePref.matches ? 'light' : 'dark');
+  }
+
+  function setTheme(newTheme) {
+    if (newTheme !== 'light' && newTheme !== 'dark') {
+      return console.warn(
+        `Invalid theme value '${newTheme}' received. Expected 'light' or 'dark'.`,
+      );
+    }
+
+    const root = document.documentElement;
+
+    // root already set to newTheme, exit early
+    if (newTheme === root.getAttribute('data-theme')) {
+      return;
+    }
+
+    root.setAttribute('data-theme', newTheme);
+  }
+
+  // initial setup
+  setTheme(getUserPref());
+
+  // listen for pageshow event, browser restored page from bfcache
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      setTheme(getUserPref());
+    }
+  });
+
+  // listen for theme-change custom event, fired by src/components/ThemeToggle.astro
+  // Only the toggle saves a theme, so visitors who never use it keep following their system.
+  document.addEventListener('theme-change', (e) => {
+    setTheme(e.detail.theme);
+    try {
+      localStorage.setItem('theme', e.detail.theme);
+    } catch {
+      // Not saved; the choice lasts until the next page load.
+    }
+  });
+
+  // listen for prefers-color-scheme change.
+  lightModePref.addEventListener('change', (e) => {
+    if (!getStoredTheme()) {
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+  });
+</script><style>:root{--mermaid-page:#fff;--mermaid-text:#2b2e33;--mermaid-line:#566066;--mermaid-node:#f3eef7;--mermaid-accent:#c24c66;--mermaid-secondary:#e7f1ec;--mermaid-secondary-border:#5d8682;--mermaid-tertiary:#f5f5f8;--mermaid-tertiary-border:#5d8682;--mermaid-edge-label:#f5f5f8;--mermaid-cluster:#f0f0f4;--mermaid-cluster-title:#b3405f;--mermaid-band:#f5f5f8;--mermaid-band-alt:#fff;--mermaid-grid:#d5d8dc;--mermaid-done:#e4e6ea;--mermaid-done-border:#8b949b;--mermaid-active-border:#2f7f78;--mermaid-critical:#f8dcd6;--mermaid-critical-border:#c0392b;--mermaid-excluded:#eceef1;--mermaid-today:#c24c66;--mermaid-note:#fdf1dc;--mermaid-row-odd:#fff;--mermaid-row-even:#f5f5f8;--mermaid-series-0:#c24c66;--mermaid-series-1:#2f7f78;--mermaid-series-2:#ac641b;--mermaid-series-3:#4c63b6;--mermaid-series-4:#8a4fb0;--mermaid-series-5:#2c844b;--mermaid-series-6:#b5477f;--mermaid-series-7:#5f6670;--mermaid-on-series:#fff}html[data-theme=dark]{--mermaid-page:#18181b;--mermaid-text:#d3d6db;--mermaid-line:#9aa4ac;--mermaid-node:#2b2f37;--mermaid-accent:#5dc49b;--mermaid-secondary:#2f3a39;--mermaid-secondary-border:#db8ab0;--mermaid-tertiary:#262b33;--mermaid-tertiary-border:#5dc49b;--mermaid-edge-label:#22262e;--mermaid-cluster:#262b33;--mermaid-cluster-title:#5dc49b;--mermaid-band:#22262e;--mermaid-band-alt:#1b1e24;--mermaid-grid:#3a4048;--mermaid-done:#3a4048;--mermaid-done-border:#9aa4ac;--mermaid-active-border:#5dc49b;--mermaid-critical:#4a2a2d;--mermaid-critical-border:#f08f7f;--mermaid-excluded:#2b2f37;--mermaid-today:#f08f7f;--mermaid-note:#3b3424;--mermaid-row-odd:#22262e;--mermaid-row-even:#2b2f37;--mermaid-series-0:#5dc49b;--mermaid-series-1:#db8ab0;--mermaid-series-2:#e0b45c;--mermaid-series-3:#7fa8f0;--mermaid-series-4:#b996e6;--mermaid-series-5:#6cc4d4;--mermaid-series-6:#f08f7f;--mermaid-series-7:#a3aab2;--mermaid-on-series:#1b1e24}
+</style><link rel="stylesheet" href="/_astro/_..DlQOX1Vi.css"><link rel="stylesheet" href="/_astro/Base.Bnmk32U1.css"><script type="module" src="/_astro/page.CEza4sd5.js"></script></head> <body class="mx-auto flex min-h-screen max-w-3xl flex-col bg-page px-4 text-body antialiased lg:max-w-5xl"> <a href="#main" class="sr-only rounded bg-surface px-3 py-2 font-medium text-heading focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">Skip to content</a> <header class="py-4 lg:py-6"> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.V5f-U7yv.js"></script><script type="module">var e=()=>document.documentElement.getAttribute(`data-theme`)===`dark`,t=class extends HTMLElement{#e=null;#t=null;connectedCallback(){queueMicrotask(()=>{let t=this.querySelector(`button`);if(t){t.setAttribute(`role`,`switch`),t.setAttribute(`aria-checked`,String(e())),this.#t=new MutationObserver(()=>{t.setAttribute(`aria-checked`,String(e()))}),this.#t.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),this.#e=new AbortController;let{signal:n}=this.#e;t.addEventListener(`click`,()=>{let n=new CustomEvent(`theme-change`,{detail:{theme:e()?`light`:`dark`}});document.dispatchEvent(n),t.removeAttribute(`data-preview`)},{signal:n}),t.addEventListener(`pointerenter`,e=>{e.pointerType!==`touch`&&t.setAttribute(`data-preview`,``)},{signal:n}),t.addEventListener(`pointerleave`,()=>t.removeAttribute(`data-preview`),{signal:n})}else console.warn(`Theme Toggle: No button found`)})}disconnectedCallback(){this.#t?.disconnect(),this.#t=null,this.#e?.abort(),this.#e=null}};customElements.define(`theme-toggle`,t);</script><site-menu class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-4 lg:gap-x-6"> <a href="/" class="mr-auto flex min-h-9 items-center text-xl text-heading sm:text-2xl"> <span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span> </a> <nav id="site-nav" aria-label="Site" class="order-last w-full lg:order-none lg:w-auto"> <ul class="flex flex-wrap gap-x-7 gap-y-1 text-sm font-medium max-lg:mt-2 max-lg:flex-col max-lg:gap-y-0 max-lg:border-y max-lg:border-rule max-lg:py-2 max-lg:text-base"> <li> <a href="/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Home </a> </li><li> <a href="/blog/" aria-current="true" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Blog </a> </li><li> <a href="/categories/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Categories </a> </li><li> <a href="/blog/tags/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Tags </a> </li><li> <a href="/about/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> About </a> </li> <li> <a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 py-1 text-muted hover:text-accent max-lg:py-2.5"> <svg aria-hidden="true" focusable="false" class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.56 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path> </svg> <span class="lg:sr-only">GitHub</span> </a> </li> </ul> </nav> <button aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" class="search-open" id="search-open" type="button"> <svg aria-hidden="true" class="search-open-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- The word is only for assistive tech. The key shows where there's a mouse and room. --> <span class="search-open-name">Search</span><kbd class="search-open-key" aria-hidden="true">⌘K</kbd> </button> <!-- Inline, so that the key is right before the button is first drawn, and the header never shifts. --> <script>
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+    const key = document.querySelector('.search-open-key');
+    key.textContent = 'Ctrl K';
+    key.classList.add('is-long');
+  }
+</script> <dialog aria-labelledby="search-name" class="search-dialog" id="search-dialog"> <h2 class="sr-only" id="search-name">Search</h2> <form class="search-bar" role="search"> <svg aria-hidden="true" class="search-field-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- Not type="search", where Escape clears the text in some browsers and closes in others. --> <input aria-describedby="search-status" aria-label="Search" autocapitalize="off" autocomplete="off" autocorrect="off" class="search-input" data-1p-ignore enterkeyhint="search" id="search-input" inputmode="search" placeholder="Search" role="searchbox" spellcheck="false" type="text"> <button class="search-close" id="search-close" type="button"> <span class="sr-only">Close search</span> <!-- One of these shows: the key where there's a mouse and a wide window, else the X. --> <kbd>Esc</kbd> <svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24"> <path d="M6 18L18 6M6 6l12 12"></path> </svg> </button> </form> <div class="search-body" id="search-body"> <p class="search-status" id="search-status" role="status"></p> <!-- With a mouse, search.ts makes this a listbox, with "Show more" as its last option. --> <div id="search-list"> <ul class="search-hits" id="search-hits" role="list"></ul> <button class="search-more" hidden id="search-more" type="button"></button> </div> <nav aria-labelledby="search-pages-name" class="search-pages" id="search-pages"> <p class="search-pages-name" id="search-pages-name">Pages</p> <ul role="list"> <li> <a href="/posts/2022/09/workout/">轻量级健身综合入门指引</a> </li><li> <a href="/posts/2020/03/japanese/">日语自学笔记</a> </li><li> <a href="/posts/2018/01/node-v8-gc/">Node.JS Profile 1.2 V8 GC详解</a> </li><li> <a href="/posts/2016/11/mobile-reverse-code-engineering/">移动应用逆向工程</a> </li><li> <a href="/blog/">All Posts (Blog)</a> </li><li> <a href="/categories/">Categories</a> </li><li> <a href="/blog/tags/">Tags</a> </li> </ul> </nav> </div> <!-- Where there's a mouse and room, this line has the close button, in place of the one above. --> <div class="search-keys" id="search-keys"> <!-- The keys are drawn, because a font puts ↵ higher than ↑ and ↓. --><p aria-hidden="true" class="search-hints"> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,19 12,5"></polyline> <polyline points="6,11 12,5 18,11"></polyline> </svg></kbd><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,5 12,19"></polyline> <polyline points="6,13 12,19 18,13"></polyline> </svg></kbd></span>to move
+</span> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="19,6 19,13 5,13"></polyline> <polyline points="10,8 5,13 10,18"></polyline> </svg></kbd></span>to open
+</span> </p> <button class="search-keys-close" id="search-keys-close" type="button"> <kbd>Esc</kbd> to close
+</button> </div> </dialog> <button type="button" aria-controls="site-nav" class="group h-9 w-9 cursor-pointer p-1.5 hover:text-accent lg:hidden" hidden> <span class="sr-only">Menu</span> <svg aria-hidden="true" focusable="false" class="h-6 w-6 group-aria-expanded:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M4 7h16M4 12h16M4 17h16"></path> </svg> <svg aria-hidden="true" focusable="false" class="hidden h-6 w-6 group-aria-expanded:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M6 6l12 12M18 6L6 18"></path> </svg> </button> <span aria-hidden="true" class="hidden h-5 w-px bg-rule lg:block"></span> <theme-toggle data-astro-cid-l6lhmie6="true"> <button class="relative h-9 w-9 cursor-pointer" type="button" data-astro-cid-l6lhmie6> <span class="sr-only" data-astro-cid-l6lhmie6>Dark Theme</span> <svg aria-hidden="true" class="absolute inset-1 h-7 w-7" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" data-astro-cid-l6lhmie6> <defs data-astro-cid-l6lhmie6>  <mask id="theme-disc-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <rect x="-6" y="-6" width="36" height="36" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></rect> <circle class="shadow" cx="17.5" cy="8.5" r="6.75" fill="#000" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> <mask id="theme-shadow-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <circle class="disc-area" cx="12" cy="12" r="9.75" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> </defs> <g mask="url(#theme-disc-1)" data-astro-cid-l6lhmie6> <circle class="disc" cx="12" cy="12" r="9" data-astro-cid-l6lhmie6></circle> </g> <g mask="url(#theme-shadow-1)" data-astro-cid-l6lhmie6> <circle class="shadow" cx="17.5" cy="8.5" r="7.5" data-astro-cid-l6lhmie6></circle> </g> <path class="rays" d="M22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1" data-astro-cid-l6lhmie6></path> <path class="star" d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" data-astro-cid-l6lhmie6></path> <path class="star" d="M19 11h2m-1 -1v2" data-astro-cid-l6lhmie6></path> </svg> </button> </theme-toggle> </site-menu> </header><script type="module">var e=class extends HTMLElement{#e=null;#t=()=>this.#i(!this.hasAttribute(`data-open`));#n=e=>{e.key===`Escape`&&this.hasAttribute(`data-open`)&&(this.#i(!1),this.#e?.focus())};connectedCallback(){queueMicrotask(()=>this.#r())}#r(){this.isConnected&&(this.#e=this.querySelector(`button[aria-controls]`),this.#e?(this.#e.hidden=!1,this.#e.setAttribute(`aria-expanded`,`false`),this.setAttribute(`data-enhanced`,``),this.#e.addEventListener(`click`,this.#t),this.addEventListener(`keydown`,this.#n)):console.warn(`Site Menu: No button[aria-controls] found`))}disconnectedCallback(){this.#e?.removeEventListener(`click`,this.#t),this.removeEventListener(`keydown`,this.#n),this.#e=null}#i(e){this.toggleAttribute(`data-open`,e),this.#e?.setAttribute(`aria-expanded`,String(e))}};customElements.define(`site-menu`,e);</script> <button type="button" data-back-to-top class="invisible fixed right-4 bottom-4 z-30 flex h-12 w-12 translate-y-2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-accent bg-page text-accent opacity-0 transition-[opacity,translate,visibility,background-color,color] duration-200 hover:bg-accent hover:text-on-accent data-show:visible data-show:translate-y-0 data-show:opacity-100 motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden"> <span class="sr-only">Back to top</span> <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19V5M6 11l6-6 6 6"></path> </svg> </button><script type="module">var e=document.querySelector(`[data-back-to-top]`),t=document.querySelector(`header`);e&&t&&(new IntersectionObserver(([t])=>{e.toggleAttribute(`data-show`,!t?.isIntersecting)}).observe(t),e.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})}));</script> <main id="main" tabindex="-1" class="w-full flex-1 py-6 focus:outline-none"> <div class="lg:grid lg:gap-10 lg:grid-cols-[minmax(0,1fr)_13rem] xl:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]">  <article class="prose md:prose-lg prose-code:before:content-none prose-code:after:content-none max-w-none min-w-0 xl:col-start-2" data-pagefind-body data-pagefind-meta="description[data-description]" data-description="1. 前言 本文是Go语言系列文章Golang Notes的其中一篇，完整的文章列表请去总章查看。 后续 模块 相关技术文字内容主要参考自官方wiki说明：Go 1.11 Modules。强烈建议有时间的可以自己通读一遍，任何第三方的讲解都不可能比这篇原文更详细、更细节。这是我…"> <details data-toc-bar data-pagefind-ignore class="toc-bar group not-prose lg:hidden"> <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm [&amp;::-webkit-details-marker]:hidden">  <span data-toc-current class="min-w-0 truncate font-medium"> Golang Modules </span> <span class="inline-flex shrink-0 items-center gap-1.5 text-muted group-open:text-heading">
+On this page
+<svg aria-hidden="true" focusable="false" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"> <path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path> </svg> </span> </summary> <div class="toc-bar-panel"> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#go111module" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> GO111MODULE </a> </li><li> <a href="#go-mod-init" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go mod init </a> </li><li> <a href="#go-get--u" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go get (-u) </a> </li><li> <a href="#go-mod-graph" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go mod graph </a> </li><li> <a href="#go-mod-download" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go mod download </a> </li><li> <a href="#go-mod-tidy" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go mod tidy </a> </li><li> <a href="#代码根目录的约定" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 代码根目录的约定 </a> </li><li> <a href="#模块定义官方范例" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 模块定义官方范例 </a> </li><li> <a href="#tag的命名规范" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> tag的命名规范 </a> </li><li> <a href="#版本选择" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 版本选择 </a> </li><li> <a href="#版本引入" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 版本引入 </a> </li><li> <a href="#如何更新依赖的版本" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 如何更新依赖的版本 </a> </li><li> <a href="#replace指令" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> replace指令 </a> </li> </ul> </nav> </div> </details>   <p class="not-prose mb-3 text-sm font-semibold tracking-wider uppercase"> <a href="/blog/" class="text-accent hover:underline"> <span aria-hidden="true">←</span> Blog </a> </p> <h1 class="mb-2 text-3xl font-bold">Golang Modules</h1> <p class="mb-6 max-w-3xl text-muted" data-pagefind-ignore>1. 前言 本文是Go语言系列文章Golang Notes的其中一篇，完整的文章列表请去总章查看。 后续 模块 相关技术文字内容主要参考自官方wiki说明：Go 1.11 Modules。强烈建议有时间的可以自己通读一遍，任何第三方的讲解都不可能比这篇原文更详细、更细节。这是我…</p>  <div class="not-prose mb-8 border-b border-rule pb-6 text-sm text-muted" data-pagefind-ignore> <p class="overflow-hidden font-sans"> <span class="-ml-4 flex flex-wrap items-center gap-y-1"> <span class="relative flex items-center gap-2 pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span>  <time datetime="2019-03-08">2019/3/8</time> </span> <span class="relative pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span> <a href="/categories/golang/" class="font-medium text-accent underline-offset-4 hover:underline"> Golang </a> </span>   </span> </p> <ul aria-label="Tags" class="not-prose mt-3 flex flex-wrap gap-2"> <li class="relative z-10 flex"> <a href="/blog/tags/golang/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Golang </a> </li> </ul> </div>   <div id="page-text" class="contents">   <h1 id="1-前言">1. 前言</h1>
+<p>本文是Go语言系列文章<a href="/2019/02/golang-note/">Golang Notes</a>的其中一篇，完整的文章列表请去总章查看。</p>
+<p>后续<code>模块</code>相关技术文字内容主要参考自官方wiki说明：<a href="https://github.com/golang/go/wiki/Modules" rel="noreferrer noopener" target="_blank">Go 1.11 Modules</a>。强烈建议有时间的可以自己通读一遍，任何第三方的讲解都不可能比这篇原文更详细、更细节。这是我见过的最<code>啰嗦</code>的技术说明文章之一。</p>
+<p><strong>UPDATE 2019-03-21</strong></p>
+<p>官方博客3.19姗姗来迟了一篇模块博文，算是补足了正规渠道的引导：<a href="https://blog.golang.org/using-go-modules" rel="noreferrer noopener" target="_blank">The Go Blog &gt; Using Go Modules</a>。比起之前的wiki，这篇博客算是做了点总结，不像wiki那么啰嗦了。</p>
+<h1 id="2-历史--展望">2. 历史 &amp; 展望</h1>
+<p>Go语言的包管理可以说是黑历史了，1.5之前基本上没有解决方案，1.5开始出了个vendor<code>文件夹</code>，后面几个版本大部分的工具都围绕着这个文件夹做文章。最后终于到了1.11版本才出了个官方的modules解决方案（vgo），算是尘埃落定。估计一开始做语言设计的时候，大佬觉得包管理根本没必要，怎么随意怎么来。结果后面大厂们都开始用go语言构建大型系统和生态了，才慢慢暴露出问题，文件下载随便一扔的解决方案太过随意，有太多太多的不安定要素。</p>
+<p>我之前一直对go语言持观望态度（即便是这两年最火的时候），就是因为这个包管理的原因。于是到了1.11，我终于开始觉得可以入手了。</p>
+<p>1.11正式release的module这个功能应该说是稳定了，后面理论上不会再有很大的改动。这从官方给的modules wiki就可以看得出来，洋洋洒洒长篇累牍写了那么长一篇文章。</p>
+<p>当然以目前的现状来说，仍旧远不能称完善，这里可以简单展望一下：</p>
+<ul>
+<li>包搜索过于困难：没有一个服务能根据需求功能进行包搜索（类似<a href="https://www.npmjs.com/" rel="noreferrer noopener" target="_blank">www.npmjs.org</a>）</li>
+<li>包有可能不存在：这问题之前npm遇到过，发布者将库删了，结果依赖它的一堆库都挂了。npm的解决方案比较野蛮，所有上了npm的包不允许删除，永远会留在里面，就杜绝了库消失的问题。go在这方面更弱，很多东西都是一个地址，要是github库被作者删了，或者转private了，马上就出问题，而且还没人管得着</li>
+</ul>
+<p>这些问题官方应该都是有意识到的，具体可以看这篇官方的博客：<a href="https://blog.golang.org/modules2019" rel="noreferrer noopener" target="_blank">Go Modules in 2019</a></p>
+<h1 id="3-官方文档">3. 官方文档</h1>
+<p>除了github那篇wiki，go语言的官网上并没有针对modules的详细文档（当然从内容上来说那篇也够了）。倒是命令行工具的help里有点内容（因内容过长，这里就不贴了，有兴趣的可以直接用命令查看，建议用<code>&gt; ~/Downloads/xxx.txt</code>方式输出查看）：</p>
+<ul>
+<li>go help go.mod</li>
+<li>go help modules</li>
+<li>go help module-get</li>
+</ul>
+<h1 id="4-使用--常用命令-go_mod_use">4. 使用 &amp; 常用命令 {#GO_MOD_USE}</h1>
+<p>正常使用modules的情况下，其实你并不需要特别做什么，一般就：</p>
+<ul>
+<li>使用go mod init创建模块定义文件</li>
+<li>使用go get命令下载对应的依赖（或是更新对应的依赖）</li>
+<li>使用go build / go install命令来进行编译</li>
+</ul>
+<p>和modules功能出来之前没有任何不同，所有的模块管理工作在go的一系列命令中已经默认完成了。比如说<code>go build</code>或<code>go test</code>，等等，在执行这些命令的时候会自动对代码进行分析，找到缺失的依赖下载并将信息写入到对应的go.mod文件中。</p>
+<h2 id="go111module">GO111MODULE</h2>
+<p>这个环境变量用来控制是否启用modules功能，还是按之前的套路来处理go的包管理。一般来说都用这个版本了，没什么理由不把这个打开（<code>export GO111MODULE=on</code>）。如果你的代码是放在GOPATH之外的，那么默认就是打开的，放在GOPATH里的，默认是关闭的（我试下来是如此）。</p>
+<h2 id="go-mod-init">go mod init</h2>
+<p>初始化代码模块，本质上就是创建一个go.mod文件。关于go.mod，可以看<a href="#GO_MOD_FILE">这里</a>。</p>
+<h2 id="go-get--u">go get (-u)</h2>
+<p>获取或更新代码，同时会更新对应的go.mod文件。对modules来说，这个命令更多用在更新依赖的版本。</p>
+<h2 id="go-mod-graph">go mod graph</h2>
+<p>打印模块依赖图，也就是打印出模块之间的依赖关系。</p>
+<h2 id="go-mod-download">go mod download</h2>
+<p>将依赖下载到本地cache。这个命令的应用场景一般是一个成熟项目，go.mod文件已经编辑好了，协同工作的成员可以在拉下代码之后直接用这个命令进行下载，然后就可以开始工作了。</p>
+<h2 id="go-mod-tidy">go mod tidy</h2>
+<p>添加缺失的依赖，并移除没有使用的依赖。算是一个清理工具，一般在做版本的时候比较常用。</p>
+<p>如果你在使用<code>go mod init</code>命令创建好一个干净空的go.mod文件之后，使用的是<code>go build</code>命令来进行对应的包解析和下载的话（同时go.mod文件的内容也生成了），之后你再使用<code>go mod tidy</code>来进行清理会发现：多出来很多之前<code>go build</code>命令没有放进go.mod文件的包。</p>
+<p>这里官方有一个解释：<a href="https://github.com/golang/go/wiki/Modules#why-does-go-mod-tidy-record-indirect-and-test-dependencies-in-my-gomod" rel="noreferrer noopener" target="_blank">Why does ‘go mod tidy’ record indirect and test dependencies in my ‘go.mod’?</a></p>
+<p>另，其他命令，例如’go build’和’go test’不会从go.mod移除依赖，即便是那些不再被需要的依赖。实质上会在go.mod里进行删除操作的，就只有<code>go mod tidy</code>这个命令。</p>
+<h1 id="5-模块定义--文件结构">5. 模块定义 &amp; 文件结构</h1>
+<h2 id="代码根目录的约定">代码根目录的约定</h2>
+<p>一般来说，一个go项目就是一个github代码仓库。go语言的最佳实践是一个包一个文件夹，包名和文件夹名重合。所以这里其实就有一个约定，定死的，github仓库的根目录<code>必须</code>是代码的根目录。</p>
+<blockquote>
+<p>github.com/my/repo/package_name/code.go<br>
+=&gt;<br>
+/Users/xxx/Codes/Golang/repo/package_name/code.go</p>
+<p>import “github.com/my/repo/package_name”</p>
+</blockquote>
+<p>如果不是这么放，下载下来的代码文件和代码中的import路径就不一致了，会导致找不到代码。</p>
+<p>你不可以自己映射一个文件夹作为代码的根节点，比如说：/Users/xxx/Codes/Golang/repo/<code>src</code>/package_name/code.go。对于有强迫症的人来说，这还蛮恶心的。</p>
+<p>几个例子可以看下（gin特别极端，所有源码就散落在根目录下，只有一个包，叫gin）：</p>
+<ul>
+<li><a href="https://github.com/gin-gonic/gin" rel="noreferrer noopener" target="_blank">gin-gonic/gin</a></li>
+<li><a href="https://github.com/prometheus/prometheus" rel="noreferrer noopener" target="_blank">prometheus/prometheus</a></li>
+</ul>
+<h2 id="模块定义官方范例">模块定义官方范例</h2>
+<p>如果你要在代码仓库 github.com/my/repo 创建一个包含两个包（如下列举）的模块：</p>
+<ul>
+<li>github.com/my/repo/foo</li>
+<li>github.com/my/repo/bar</li>
+</ul>
+<p>那么你的go.mod文件的第一行将会定义一个模块，命名为：github.com/my/repo，而磁盘上的文件结构如下：</p>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.761lg.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">repo/</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">├──</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">go.mod</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">├──</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">bar</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">│</span><span style="--0:#E4E4E7;--1:#1F2937">   </span><span style="--0:#E4E4E7;--1:#1F2937">└──</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">bar.go</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">└──</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">foo</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#5FD4B3;--1:#0B7568">└──</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">foo.go</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="repo/├── go.mod├── bar│   └── bar.go└── foo    └── foo.go"><div></div></button></div></figure></div>
+<h1 id="6-版本定义--更新">6. 版本定义 &amp; 更新</h1>
+<p>在<a href="#GO_MOD_USE">之前</a>我们已经说到，modules的出现并没有天翻地覆改变我们日常工作使用的命令和流程，但我们仍旧需要了解modules的很多细节，才能保证不犯错。这一节关于版本号相关的知识非常细节，也相当重要。</p>
+<h2 id="tag的命名规范">tag的命名规范</h2>
+<p>对于tag的命名，Go官方有明确的要求，不可以按自己的想法随便写。值得注意的点只有一点就是三位的版本号之前，必须添加一个<code>v</code>，也就是说，所有的版本号都应该是：<code>v1.2.3</code>这样的，而<code>不是</code> <code>1.2.3</code>这样。</p>
+<p>看两个例子，打开链接之后观察下他们的版本号列表：</p>
+<ul>
+<li>Node.js的web服务器：<a href="https://github.com/expressjs/express" rel="noreferrer noopener" target="_blank">expressjs/express</a></li>
+<li>Go的web服务器：<a href="https://github.com/gin-gonic/gin" rel="noreferrer noopener" target="_blank">gin-gonic/gin</a></li>
+</ul>
+<h2 id="版本选择">版本选择</h2>
+<p>wiki原文可以查看：<a href="https://github.com/golang/go/wiki/Modules#version-selection" rel="noreferrer noopener" target="_blank">Version Selection</a></p>
+<p>主要内容是说明在使用一些go命令，比如说’go build’、’go test’的时候，这些命令会怎么选择依赖的版本号。这里需要关注的是，如果有多个依赖对某个依赖都有版本要求，且版本号并不一致，这种情况下会发生什么：</p>
+<blockquote>
+<p>As an example, if your module depends on module A which has a require D v1.0.0, and your module also depends on module B which has a require D v1.1.1, then minimal version selection would choose v1.1.1 of D to include in the build (given it is the highest listed require version). This selection of v1.1.1 remains consistent even if some time later a v1.2.0 of D becomes available. This is an example of how the modules system provides 100% reproducible builds. When ready, the module author or user might choose to upgrade to the latest available version of D or choose an explicit version for D.</p>
+</blockquote>
+<ul>
+<li>在工具第一次处理同个依赖的多处引入的情况下，会引入该依赖的最高版本。</li>
+<li>这个版本会在此后保持不变（go.mod中），即便这个依赖的新版本被release出来（作者更新）。这是为了保证产品100%可重复构建。用户可以自行选择升级与否。</li>
+</ul>
+<hr>
+<p>值得注意的是原文wiki中有一句：</p>
+<blockquote>
+<p>require M v1.2.3, which indicates module M is a dependency with allowed version &gt;= v1.2.3 (and &lt; v2, given v2 is considered incompatible with v1)</p>
+</blockquote>
+<p>我没理解这是什么意思，后续需要尝试。猜测：</p>
+<ul>
+<li>虽然go.mod文件中对于M的版本定义是v1.2.3，但允许的版本可以&gt;=v1.2.3，并小于v2.x.x大版本</li>
+<li>如果git clone一个带go.mod文件的库（clone下来的时候磁盘上无cache文件），使用go mod download，go.mod里对于这个库的定义是v1.2.3，但最新的release是v1.3.9，那么会下载v1.3.9？</li>
+</ul>
+<h2 id="版本引入">版本引入</h2>
+<p>wiki原文可以查看：<a href="https://github.com/golang/go/wiki/Modules#semantic-import-versioning" rel="noreferrer noopener" target="_blank">Semantic Import Versioning</a></p>
+<p>使用过modules之后，会发现某些依赖的引入的最后带上了<code>.vN</code>这样的字符，这里有点细节可以看下：</p>
+<p>major版本是v2或更高的，在require的时候都需要在路径最后带上<code>.vN</code>（官方给的例子里是<code>/vN</code>，但我实际看下来几个包都是<code>.vN</code>，先按实际例子来吧），比如说：</p>
+<ul>
+<li>require gopkg.in/go-playground/validator.v8 v8.18.2</li>
+<li>require gopkg.in/yaml.v2 v2.2.2</li>
+</ul>
+<p>此外，在使用的时候（import）：<code>example&amp;#46;com/my/mod/mypkg</code>和<code>example&amp;#46;com/my/mod.v2/mypkg</code>被认为是两个不同的包，会分开下载安装，且不会影响最后的编译。</p>
+<h2 id="如何更新依赖的版本">如何更新依赖的版本</h2>
+<p>日常中对依赖进行版本升级或降级，应该使用<code>go get</code>命令：</p>
+<ul>
+<li><code>go get dep</code>将依赖升级到最新版本（等同于<code>go get dep@latest</code>）</li>
+<li><code>go get -u dep</code>将依赖升级到最新的minor或者patch版本</li>
+<li><code>go get -u=patch dep</code>将依赖升级到最新的patch版本</li>
+<li><code>go get dep@v1.2.3</code>将依赖升级（或降级）到指定版本</li>
+</ul>
+<p>注意：使用<code>go get -u</code>或<code>go get -u=patch</code>将会一并更新<code>dep</code>的所有直接和间接依赖。最佳实践是先不要带上<code>-u</code>参数运行<code>go get</code>，更新完成没有问题之后，再带上<code>-u=patch</code>，然后<code>-u</code>，逐步更新。更新依赖的时候也最好一个一个更新，便于排查。</p>
+<p>此外，同样会对go.mod文件进行更改的一系列命令，比如：‘go build’、‘go test’，或者是’go list’，会自动添加新需要的依赖进入go.mod来满足依赖（更新go.mod文件，并下载对应的新依赖）。</p>
+<ul>
+<li>如果要查看所有可以使用的直接或间接依赖升级，请使用命令：<code>go list -u -m all</code></li>
+<li>如果需要查看一个依赖的可用版本，请使用命令：<code>go list -m -versions $depname</code></li>
+</ul>
+<p>这部分，更详细的可以参见：<a href="https://github.com/golang/go/wiki/Modules#how-to-upgrade-and-downgrade-dependencies" rel="noreferrer noopener" target="_blank">How to Upgrade and Downgrade Dependencies</a></p>
+<h1 id="7-补充gomod--replace指令-go_mod_file">7. 补充：go.mod &amp; replace指令 {#GO_MOD_FILE}</h1>
+<p>官方wiki里关于go.mod的说明可以看这里：<a href="https://github.com/golang/go/wiki/Modules#gomod" rel="noreferrer noopener" target="_blank">go.mod</a>。</p>
+<p>go.mod文件里的指令有：</p>
+<ul>
+<li>module, to define the module path;</li>
+<li>go, to set the expected language version;</li>
+<li>require, to require a particular module at a given version or later;</li>
+<li>exclude, to exclude a particular module version from use; and</li>
+<li>replace, to replace a module version with a different module version.</li>
+</ul>
+<p>注意：exclude和replace指令只在主模块的go.mod文件中生效，在依赖中则会被忽略。</p>
+<p>比如说依赖库里用到了 golang.org/x 里的包，你因为网络关系，在你自己的go.mod将这个库replace掉了，但下载完成之后你会发现在cache里还是会有golang.org/x的代码文件，因为第三方依赖可能用到它们了。</p>
+<h2 id="replace指令">replace指令</h2>
+<p>在go.mod文件中，用得比较频繁的指令一般就只有require和replace。require不用多说，非常简单，replace还是有点细节的。</p>
+<p>一般的使用场景：</p>
+<ul>
+<li>使用本地代码：replace example.com/original/import/path =&gt; /your/forked/import/path</li>
+<li>指定特定版本：replace example.com/some/dependency =&gt; example.com/some/dependency v1.2.3</li>
+<li>指定特定下载地址（特别适合国内）：replace golang.org/x/dependency =&gt; github.com/golang/dependency</li>
+</ul>
+<p>replace是一个指令，所以它是和require同等级别，相同的使用方法，并不是要和require组合起来使用的，单独使用即可。replace指令引入的包也会直接下载。</p>
+<p>可以试验下下面的例子：</p>
+<div class="expressive-code"><figure class="frame is-terminal"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">require</span><span style="--0:#E4E4E7;--1:#1F2937"> (</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#5FD4B3;--1:#0B7568">...</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E4E4E7;--1:#1F2937">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">replace</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">golang.org/x/net</span><span style="--0:#E4E4E7;--1:#1F2937"> =</span><span style="--0:#A0A0AB;--1:#55606E">&gt;</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">github.com/golang/net</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">v0.0.0-20190301231341-16b79f2e4e95</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="require (  ...)replace golang.org/x/net => github.com/golang/net v0.0.0-20190301231341-16b79f2e4e95"><div></div></button></div></figure></div>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="go"><code><div class="ec-line"><div class="code"><span style="--0:#F590B8;--1:#B8245F">package</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#5FD4B3;--1:#0B7568">main</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#F590B8;--1:#B8245F">import</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">(</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#F2C56B;--1:#8A5200">"fmt"</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#F2C56B;--1:#8A5200">"golang.org/x/net/html"</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#F2C56B;--1:#8A5200">"strings"</span></div></div><div class="ec-line"><div class="code"><span style="--0:#A0A0AB;--1:#55606E">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#F590B8;--1:#B8245F">func</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#5FD4B3;--1:#0B7568">main</span><span style="--0:#A0A0AB;--1:#55606E">()</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">{</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">z</span><span style="--0:#A0A0AB;--1:#55606E">,</span><span style="--0:#E4E4E7;--1:#1F2937"> errp </span><span style="--0:#A0A0AB;--1:#55606E">:=</span><span style="--0:#E4E4E7;--1:#1F2937"> html</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">Parse</span><span style="--0:#A0A0AB;--1:#55606E">(</span><span style="--0:#E4E4E7;--1:#1F2937">strings</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">NewReader</span><span style="--0:#A0A0AB;--1:#55606E">(</span><span style="--0:#F2C56B;--1:#8A5200">"&lt;html&gt;&lt;/html&gt;"</span><span style="--0:#A0A0AB;--1:#55606E">))</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#F590B8;--1:#B8245F">if</span><span style="--0:#E4E4E7;--1:#1F2937"> errp </span><span style="--0:#A0A0AB;--1:#55606E">!=</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">nil</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">{</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">    </span></span><span style="--0:#E4E4E7;--1:#1F2937">fmt</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">Println</span><span style="--0:#A0A0AB;--1:#55606E">(</span><span style="--0:#E4E4E7;--1:#1F2937">errp</span><span style="--0:#A0A0AB;--1:#55606E">)</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#A0A0AB;--1:#55606E">}</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">fmt</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">Println</span><span style="--0:#A0A0AB;--1:#55606E">(</span><span style="--0:#E4E4E7;--1:#1F2937">z</span><span style="--0:#A0A0AB;--1:#55606E">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#A0A0AB;--1:#55606E">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="package mainimport (  &quot;fmt&quot;  &quot;golang.org/x/net/html&quot;  &quot;strings&quot;)func main() {  z, errp := html.Parse(strings.NewReader(&quot;<html></html>&quot;))  if errp != nil {    fmt.Println(errp)  }  fmt.Println(z)}"><div></div></button></div></figure></div>
+<h1 id="8-实际经验">8. 实际经验</h1>
+<p>如果定义一个模块名为<code>test-module</code>（一般不会这么干，都是以代码仓库为模块名，e.g <code>github.com/gin-gonic/gin</code>）。</p>
+<p>则：</p>
+<ul>
+<li>go.mod文件第一行为：<code>module test-module</code></li>
+<li>该模块代码文件必须存放在<code>$GOPATH/src/test-module</code>下</li>
+<li>代码包申明及引用相关：
+<ul>
+<li>代码文件的物理文件夹位置即包名</li>
+<li>源码文件中的包名申明只需要路径的最后一段在代码中写明，不需要完整路径
+<ul>
+<li>e.g</li>
+<li><code>test-module/lib/dao</code></li>
+<li>代码中的包为<code>package dao</code></li>
+</ul>
+</li>
+<li>其他代码引用的时候永远以模块名为起始，不能使用相对路径，即便是同模块的其他代码，e.g <code>import "test-module/lib/dao"</code></li>
+<li>正因此，go项目的源码总是散在根目录下面的，不可以自行组织子文件夹
+<ul>
+<li>✗ <code>$GOPATH/src/test-module/src/lib/dao</code></li>
+<li>✗ <code>$GOPATH/src/test-module/dao/lib/dao</code></li>
+<li>√ <code>$GOPATH/src/test-module/lib/dao</code></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p>这也是为什么我的<a href="https://github.com/agreatfool/dist-system-practice" rel="noreferrer noopener" target="_blank">分布式实践项目代码库</a>不能作为一个go模块来使用，因为我的实践代码库中，源代码相关内容并不是存放在根目录下面的。</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">dist-system-practice /-</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                      </span></span><span style="--0:#e4e4e7;--1:#1f2937">| ... # 其他大量资料</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                      </span></span><span style="--0:#e4e4e7;--1:#1f2937">| golang /- # 自定义的$GOPATH</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                                </span></span><span style="--0:#e4e4e7;--1:#1f2937">| src /-</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                                       </span></span><span style="--0:#e4e4e7;--1:#1f2937">| dist-system-practice # 这里才是真正的项目代码</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="dist-system-practice /-                      | ... # 其他大量资料                      | golang /- # 自定义的$GOPATH                                | src /-                                       | dist-system-practice # 这里才是真正的项目代码"><div></div></button></div></figure></div>
+<p>而要作为一个go模块来使用，则文件结构只能是：</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">dist-system-practice /-</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                      </span></span><span style="--0:#e4e4e7;--1:#1f2937">| # 这里直接就是源码了</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                      </span></span><span style="--0:#e4e4e7;--1:#1f2937">| lib</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                      </span></span><span style="--0:#e4e4e7;--1:#1f2937">| vendors</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                      </span></span><span style="--0:#e4e4e7;--1:#1f2937">| web</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e4e4e7;--1:#1f2937">                      </span></span><span style="--0:#e4e4e7;--1:#1f2937">| ...</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="dist-system-practice /-                      | # 这里直接就是源码了                      | lib                      | vendors                      | web                      | ..."><div></div></button></div></figure></div>
+<p>代码直接放在代码库根目录下。</p>
+<h1 id="资料">资料</h1>
+<ul>
+<li><a href="https://github.com/golang/go/wiki/Modules" rel="noreferrer noopener" target="_blank">Go 1.11 Modules</a></li>
+<li><a href="https://blog.golang.org/modules2019" rel="noreferrer noopener" target="_blank">Go Modules in 2019</a></li>
+<li><a href="https://windmt.com/2018/11/08/first-look-go-modules/" rel="noreferrer noopener" target="_blank">Go 包管理解决之道 —— Modules 初试</a></li>
+</ul>
+<blockquote>
+<p>EOF</p>
+</blockquote>
+   <div class="not-prose mt-12 flex items-center gap-4 rounded-xl border border-rule bg-surface p-5 font-sans text-sm" data-pagefind-ignore> <img src="/photo.jpg" alt="Jonathan Dai" width="48" height="48" class="h-12 w-12 shrink-0 rounded-full border border-rule object-cover" loading="lazy"> <p class="text-muted"> Some tech &amp; personal blog posts ·
+<a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="font-medium text-heading underline-offset-4 hover:text-accent hover:underline"> <strong>Jonathan Dai</strong> on GitHub
+</a> </p> </div> <nav aria-label="More posts" class="not-prose mt-16 flex flex-wrap gap-4"> <a href="/posts/2019/03/golang-basic/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent"> <span class="text-xs font-semibold tracking-wider text-muted uppercase"> <span aria-hidden="true">←</span> Previous
+</span> <span class="font-semibold text-heading group-hover:text-accent">Golang Basic</span> </a> <a href="/posts/2019/03/golang-memory/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent items-end text-right"> <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+Next <span aria-hidden="true">→</span> </span> <span class="font-semibold text-heading group-hover:text-accent">Golang Memory</span> </a> </nav> </div> </article> <aside class="hidden lg:block xl:col-start-3 xl:w-44 2xl:w-52"> <div data-toc-scroll class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-2"> <p class="mb-3 text-sm font-semibold">On this page</p> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#go111module" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> GO111MODULE </a> </li><li> <a href="#go-mod-init" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go mod init </a> </li><li> <a href="#go-get--u" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go get (-u) </a> </li><li> <a href="#go-mod-graph" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go mod graph </a> </li><li> <a href="#go-mod-download" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go mod download </a> </li><li> <a href="#go-mod-tidy" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> go mod tidy </a> </li><li> <a href="#代码根目录的约定" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 代码根目录的约定 </a> </li><li> <a href="#模块定义官方范例" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 模块定义官方范例 </a> </li><li> <a href="#tag的命名规范" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> tag的命名规范 </a> </li><li> <a href="#版本选择" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 版本选择 </a> </li><li> <a href="#版本引入" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 版本引入 </a> </li><li> <a href="#如何更新依赖的版本" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 如何更新依赖的版本 </a> </li><li> <a href="#replace指令" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> replace指令 </a> </li> </ul> </nav> </div> </aside> </div>  </main> <footer class="mt-16 border-t border-rule pt-10 pb-20 text-sm text-muted sm:pb-12"> <div class="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-16"> <div> <a href="/" class="text-xl text-heading"><span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span></a> <p class="mt-3 text-body">Some tech &amp; personal blog posts</p> <p class="mt-1.5 text-xs text-muted">
+© 2027 Jonathan Dai. Built with
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://astro.build" target="_blank" rel="noreferrer noopener">Astro</a> &amp;
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://mermaid.js.org" target="_blank" rel="noreferrer noopener">Mermaid</a>.
+</p> </div> <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-8 sm:gap-x-16"> <div> <p id="footer-0" class="font-semibold text-heading"> Blog </p> <ul aria-labelledby="footer-0" class="mt-3 space-y-2.5"> <li> <a href="/blog/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> All posts </a> </li><li> <a href="/categories/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Categories </a> </li><li> <a href="/blog/tags/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Tags </a> </li><li> <a href="/rss.xml" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> RSS feed </a> </li> </ul> </div><div> <p id="footer-1" class="font-semibold text-heading"> Links </p> <ul aria-labelledby="footer-1" class="mt-3 space-y-2.5"> <li> <a href="/about/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> About </a> </li><li> <a href="https://github.com/agreatfool" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading" target="_blank" rel="noreferrer noopener"> GitHub </a> </li> </ul> </div> </nav> </div> </footer> </body> </html> <script type="module">function e(e){let t=e.cloneNode(!0);for(let e of t.querySelectorAll(`[aria-hidden="true"]`))e.remove();return t.textContent.trim()}(function(){let t=[...document.querySelectorAll(`nav[data-toc] a[href^="#"]`)];if(t.length===0)return;let n=e=>decodeURIComponent(e.hash.slice(1)),r=[...new Set(t.map(n))].map(e=>document.getElementById(e)).filter(e=>e!==null),i=document.querySelector(`details[data-toc-bar]`),a=i?.querySelector(`summary`),o=i?.querySelector(`[data-toc-current]`),s=o?.textContent.trim()??``,c=null,l=()=>{let i=document.documentElement,a=window.scrollY+window.innerHeight>=i.scrollHeight-2&&window.scrollY>0?r.at(-1)?.id:function(e,t){let n;for(let{id:r,top:i}of e){if(i>t)break;n=r}return n}(r.map(e=>({id:e.id,top:e.getBoundingClientRect().top})),96);if(a===c)return;c=a;let l=``;for(let r of t)if(n(r)===a){r.setAttribute(`aria-current`,`true`),l=e(r);let t=r.closest(`[data-toc-scroll]`);if(t&&t.scrollHeight>t.clientHeight){let e=t.getBoundingClientRect(),n=r.getBoundingClientRect();if(n.top<e.top+48||n.bottom>e.bottom-48){let r=t.scrollTop+(n.top-e.top)-t.clientHeight/2+n.height/2;t.scrollTo({top:Math.max(0,r),behavior:`smooth`})}}}else r.removeAttribute(`aria-current`);o&&(o.textContent=l||s)},u=!1,d=()=>{u||(u=!0,requestAnimationFrame(()=>{u=!1,l()}))};window.addEventListener(`scroll`,d,{passive:!0}),window.addEventListener(`resize`,d,{passive:!0}),typeof ResizeObserver<`u`&&new ResizeObserver(d).observe(document.body),l(),i&&(i.addEventListener(`click`,e=>{e.target instanceof Element&&e.target.closest(`a[href^="#"]`)&&(i.open=!1)}),i.addEventListener(`keydown`,e=>{e.key===`Escape`&&i.open&&(i.open=!1,a?.focus())}),document.addEventListener(`click`,e=>{i.open&&e.target instanceof Node&&!i.contains(e.target)&&(i.open=!1)}))})();</script>

@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="0. 前言 最近在用MAC上最好用的git可视工具SourceTree的时候，发现一个从来没用过的工具，叫git flow。于是就突然对这个东西来了兴趣。稍微看了下后，就了解了，原来这是git的一个第三方工具，提供了一种简易的模式，帮助开发者管理branches。 这个工具还是…"><title>Git Flow - A successful Git branching model · Xenojoshua</title><link rel="canonical" href="https://xenojoshua.com/posts/2013/05/git-flow-a-successful-git-branching-model/"><meta property="og:type" content="article"><meta property="article:published_time" content="2013-05-24T00:00:00.000Z"><meta property="article:tag" content="Git"><meta property="article:tag" content="VCS"><meta property="article:tag" content="WorkFlow"><meta property="og:url" content="https://xenojoshua.com/posts/2013/05/git-flow-a-successful-git-branching-model/"><meta property="og:site_name" content="Xenojoshua"><meta property="og:title" content="Git Flow - A successful Git branching model"><meta property="og:description" content="0. 前言 最近在用MAC上最好用的git可视工具SourceTree的时候，发现一个从来没用过的工具，叫git flow。于是就突然对这个东西来了兴趣。稍微看了下后，就了解了，原来这是git的一个第三方工具，提供了一种简易的模式，帮助开发者管理branches。 这个工具还是…"><meta property="og:image" content="https://xenojoshua.com/media/default-social-image.jpg"><meta property="og:image:alt" content="Git Flow - A successful Git branching model"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Xenojoshua RSS" href="/rss.xml"><script async src="https://www.googletagmanager.com/gtag/js?id=G-FHVTN0K4SH"></script><script>(function(){const gaId = "G-FHVTN0K4SH";
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          })();</script> <script>
+  const lightModePref = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Storage can be blocked (privacy settings, sandboxed frames); fall back to the system theme
+  // rather than letting an exception stop this script.
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  }
+
+  function getUserPref() {
+    return getStoredTheme() || (lightModePref.matches ? 'light' : 'dark');
+  }
+
+  function setTheme(newTheme) {
+    if (newTheme !== 'light' && newTheme !== 'dark') {
+      return console.warn(
+        `Invalid theme value '${newTheme}' received. Expected 'light' or 'dark'.`,
+      );
+    }
+
+    const root = document.documentElement;
+
+    // root already set to newTheme, exit early
+    if (newTheme === root.getAttribute('data-theme')) {
+      return;
+    }
+
+    root.setAttribute('data-theme', newTheme);
+  }
+
+  // initial setup
+  setTheme(getUserPref());
+
+  // listen for pageshow event, browser restored page from bfcache
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      setTheme(getUserPref());
+    }
+  });
+
+  // listen for theme-change custom event, fired by src/components/ThemeToggle.astro
+  // Only the toggle saves a theme, so visitors who never use it keep following their system.
+  document.addEventListener('theme-change', (e) => {
+    setTheme(e.detail.theme);
+    try {
+      localStorage.setItem('theme', e.detail.theme);
+    } catch {
+      // Not saved; the choice lasts until the next page load.
+    }
+  });
+
+  // listen for prefers-color-scheme change.
+  lightModePref.addEventListener('change', (e) => {
+    if (!getStoredTheme()) {
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+  });
+</script><style>:root{--mermaid-page:#fff;--mermaid-text:#2b2e33;--mermaid-line:#566066;--mermaid-node:#f3eef7;--mermaid-accent:#c24c66;--mermaid-secondary:#e7f1ec;--mermaid-secondary-border:#5d8682;--mermaid-tertiary:#f5f5f8;--mermaid-tertiary-border:#5d8682;--mermaid-edge-label:#f5f5f8;--mermaid-cluster:#f0f0f4;--mermaid-cluster-title:#b3405f;--mermaid-band:#f5f5f8;--mermaid-band-alt:#fff;--mermaid-grid:#d5d8dc;--mermaid-done:#e4e6ea;--mermaid-done-border:#8b949b;--mermaid-active-border:#2f7f78;--mermaid-critical:#f8dcd6;--mermaid-critical-border:#c0392b;--mermaid-excluded:#eceef1;--mermaid-today:#c24c66;--mermaid-note:#fdf1dc;--mermaid-row-odd:#fff;--mermaid-row-even:#f5f5f8;--mermaid-series-0:#c24c66;--mermaid-series-1:#2f7f78;--mermaid-series-2:#ac641b;--mermaid-series-3:#4c63b6;--mermaid-series-4:#8a4fb0;--mermaid-series-5:#2c844b;--mermaid-series-6:#b5477f;--mermaid-series-7:#5f6670;--mermaid-on-series:#fff}html[data-theme=dark]{--mermaid-page:#18181b;--mermaid-text:#d3d6db;--mermaid-line:#9aa4ac;--mermaid-node:#2b2f37;--mermaid-accent:#5dc49b;--mermaid-secondary:#2f3a39;--mermaid-secondary-border:#db8ab0;--mermaid-tertiary:#262b33;--mermaid-tertiary-border:#5dc49b;--mermaid-edge-label:#22262e;--mermaid-cluster:#262b33;--mermaid-cluster-title:#5dc49b;--mermaid-band:#22262e;--mermaid-band-alt:#1b1e24;--mermaid-grid:#3a4048;--mermaid-done:#3a4048;--mermaid-done-border:#9aa4ac;--mermaid-active-border:#5dc49b;--mermaid-critical:#4a2a2d;--mermaid-critical-border:#f08f7f;--mermaid-excluded:#2b2f37;--mermaid-today:#f08f7f;--mermaid-note:#3b3424;--mermaid-row-odd:#22262e;--mermaid-row-even:#2b2f37;--mermaid-series-0:#5dc49b;--mermaid-series-1:#db8ab0;--mermaid-series-2:#e0b45c;--mermaid-series-3:#7fa8f0;--mermaid-series-4:#b996e6;--mermaid-series-5:#6cc4d4;--mermaid-series-6:#f08f7f;--mermaid-series-7:#a3aab2;--mermaid-on-series:#1b1e24}
+</style><link rel="stylesheet" href="/_astro/_..DlQOX1Vi.css"><link rel="stylesheet" href="/_astro/Base.Bnmk32U1.css"><script type="module" src="/_astro/page.CEza4sd5.js"></script></head> <body class="mx-auto flex min-h-screen max-w-3xl flex-col bg-page px-4 text-body antialiased lg:max-w-5xl"> <a href="#main" class="sr-only rounded bg-surface px-3 py-2 font-medium text-heading focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">Skip to content</a> <header class="py-4 lg:py-6"> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.V5f-U7yv.js"></script><script type="module">var e=()=>document.documentElement.getAttribute(`data-theme`)===`dark`,t=class extends HTMLElement{#e=null;#t=null;connectedCallback(){queueMicrotask(()=>{let t=this.querySelector(`button`);if(t){t.setAttribute(`role`,`switch`),t.setAttribute(`aria-checked`,String(e())),this.#t=new MutationObserver(()=>{t.setAttribute(`aria-checked`,String(e()))}),this.#t.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),this.#e=new AbortController;let{signal:n}=this.#e;t.addEventListener(`click`,()=>{let n=new CustomEvent(`theme-change`,{detail:{theme:e()?`light`:`dark`}});document.dispatchEvent(n),t.removeAttribute(`data-preview`)},{signal:n}),t.addEventListener(`pointerenter`,e=>{e.pointerType!==`touch`&&t.setAttribute(`data-preview`,``)},{signal:n}),t.addEventListener(`pointerleave`,()=>t.removeAttribute(`data-preview`),{signal:n})}else console.warn(`Theme Toggle: No button found`)})}disconnectedCallback(){this.#t?.disconnect(),this.#t=null,this.#e?.abort(),this.#e=null}};customElements.define(`theme-toggle`,t);</script><site-menu class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-4 lg:gap-x-6"> <a href="/" class="mr-auto flex min-h-9 items-center text-xl text-heading sm:text-2xl"> <span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span> </a> <nav id="site-nav" aria-label="Site" class="order-last w-full lg:order-none lg:w-auto"> <ul class="flex flex-wrap gap-x-7 gap-y-1 text-sm font-medium max-lg:mt-2 max-lg:flex-col max-lg:gap-y-0 max-lg:border-y max-lg:border-rule max-lg:py-2 max-lg:text-base"> <li> <a href="/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Home </a> </li><li> <a href="/blog/" aria-current="true" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Blog </a> </li><li> <a href="/categories/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Categories </a> </li><li> <a href="/blog/tags/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Tags </a> </li><li> <a href="/about/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> About </a> </li> <li> <a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 py-1 text-muted hover:text-accent max-lg:py-2.5"> <svg aria-hidden="true" focusable="false" class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.56 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path> </svg> <span class="lg:sr-only">GitHub</span> </a> </li> </ul> </nav> <button aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" class="search-open" id="search-open" type="button"> <svg aria-hidden="true" class="search-open-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- The word is only for assistive tech. The key shows where there's a mouse and room. --> <span class="search-open-name">Search</span><kbd class="search-open-key" aria-hidden="true">⌘K</kbd> </button> <!-- Inline, so that the key is right before the button is first drawn, and the header never shifts. --> <script>
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+    const key = document.querySelector('.search-open-key');
+    key.textContent = 'Ctrl K';
+    key.classList.add('is-long');
+  }
+</script> <dialog aria-labelledby="search-name" class="search-dialog" id="search-dialog"> <h2 class="sr-only" id="search-name">Search</h2> <form class="search-bar" role="search"> <svg aria-hidden="true" class="search-field-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- Not type="search", where Escape clears the text in some browsers and closes in others. --> <input aria-describedby="search-status" aria-label="Search" autocapitalize="off" autocomplete="off" autocorrect="off" class="search-input" data-1p-ignore enterkeyhint="search" id="search-input" inputmode="search" placeholder="Search" role="searchbox" spellcheck="false" type="text"> <button class="search-close" id="search-close" type="button"> <span class="sr-only">Close search</span> <!-- One of these shows: the key where there's a mouse and a wide window, else the X. --> <kbd>Esc</kbd> <svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24"> <path d="M6 18L18 6M6 6l12 12"></path> </svg> </button> </form> <div class="search-body" id="search-body"> <p class="search-status" id="search-status" role="status"></p> <!-- With a mouse, search.ts makes this a listbox, with "Show more" as its last option. --> <div id="search-list"> <ul class="search-hits" id="search-hits" role="list"></ul> <button class="search-more" hidden id="search-more" type="button"></button> </div> <nav aria-labelledby="search-pages-name" class="search-pages" id="search-pages"> <p class="search-pages-name" id="search-pages-name">Pages</p> <ul role="list"> <li> <a href="/posts/2022/09/workout/">轻量级健身综合入门指引</a> </li><li> <a href="/posts/2020/03/japanese/">日语自学笔记</a> </li><li> <a href="/posts/2018/01/node-v8-gc/">Node.JS Profile 1.2 V8 GC详解</a> </li><li> <a href="/posts/2016/11/mobile-reverse-code-engineering/">移动应用逆向工程</a> </li><li> <a href="/blog/">All Posts (Blog)</a> </li><li> <a href="/categories/">Categories</a> </li><li> <a href="/blog/tags/">Tags</a> </li> </ul> </nav> </div> <!-- Where there's a mouse and room, this line has the close button, in place of the one above. --> <div class="search-keys" id="search-keys"> <!-- The keys are drawn, because a font puts ↵ higher than ↑ and ↓. --><p aria-hidden="true" class="search-hints"> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,19 12,5"></polyline> <polyline points="6,11 12,5 18,11"></polyline> </svg></kbd><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,5 12,19"></polyline> <polyline points="6,13 12,19 18,13"></polyline> </svg></kbd></span>to move
+</span> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="19,6 19,13 5,13"></polyline> <polyline points="10,8 5,13 10,18"></polyline> </svg></kbd></span>to open
+</span> </p> <button class="search-keys-close" id="search-keys-close" type="button"> <kbd>Esc</kbd> to close
+</button> </div> </dialog> <button type="button" aria-controls="site-nav" class="group h-9 w-9 cursor-pointer p-1.5 hover:text-accent lg:hidden" hidden> <span class="sr-only">Menu</span> <svg aria-hidden="true" focusable="false" class="h-6 w-6 group-aria-expanded:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M4 7h16M4 12h16M4 17h16"></path> </svg> <svg aria-hidden="true" focusable="false" class="hidden h-6 w-6 group-aria-expanded:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M6 6l12 12M18 6L6 18"></path> </svg> </button> <span aria-hidden="true" class="hidden h-5 w-px bg-rule lg:block"></span> <theme-toggle data-astro-cid-l6lhmie6="true"> <button class="relative h-9 w-9 cursor-pointer" type="button" data-astro-cid-l6lhmie6> <span class="sr-only" data-astro-cid-l6lhmie6>Dark Theme</span> <svg aria-hidden="true" class="absolute inset-1 h-7 w-7" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" data-astro-cid-l6lhmie6> <defs data-astro-cid-l6lhmie6>  <mask id="theme-disc-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <rect x="-6" y="-6" width="36" height="36" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></rect> <circle class="shadow" cx="17.5" cy="8.5" r="6.75" fill="#000" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> <mask id="theme-shadow-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <circle class="disc-area" cx="12" cy="12" r="9.75" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> </defs> <g mask="url(#theme-disc-1)" data-astro-cid-l6lhmie6> <circle class="disc" cx="12" cy="12" r="9" data-astro-cid-l6lhmie6></circle> </g> <g mask="url(#theme-shadow-1)" data-astro-cid-l6lhmie6> <circle class="shadow" cx="17.5" cy="8.5" r="7.5" data-astro-cid-l6lhmie6></circle> </g> <path class="rays" d="M22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1" data-astro-cid-l6lhmie6></path> <path class="star" d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" data-astro-cid-l6lhmie6></path> <path class="star" d="M19 11h2m-1 -1v2" data-astro-cid-l6lhmie6></path> </svg> </button> </theme-toggle> </site-menu> </header><script type="module">var e=class extends HTMLElement{#e=null;#t=()=>this.#i(!this.hasAttribute(`data-open`));#n=e=>{e.key===`Escape`&&this.hasAttribute(`data-open`)&&(this.#i(!1),this.#e?.focus())};connectedCallback(){queueMicrotask(()=>this.#r())}#r(){this.isConnected&&(this.#e=this.querySelector(`button[aria-controls]`),this.#e?(this.#e.hidden=!1,this.#e.setAttribute(`aria-expanded`,`false`),this.setAttribute(`data-enhanced`,``),this.#e.addEventListener(`click`,this.#t),this.addEventListener(`keydown`,this.#n)):console.warn(`Site Menu: No button[aria-controls] found`))}disconnectedCallback(){this.#e?.removeEventListener(`click`,this.#t),this.removeEventListener(`keydown`,this.#n),this.#e=null}#i(e){this.toggleAttribute(`data-open`,e),this.#e?.setAttribute(`aria-expanded`,String(e))}};customElements.define(`site-menu`,e);</script> <button type="button" data-back-to-top class="invisible fixed right-4 bottom-4 z-30 flex h-12 w-12 translate-y-2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-accent bg-page text-accent opacity-0 transition-[opacity,translate,visibility,background-color,color] duration-200 hover:bg-accent hover:text-on-accent data-show:visible data-show:translate-y-0 data-show:opacity-100 motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden"> <span class="sr-only">Back to top</span> <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19V5M6 11l6-6 6 6"></path> </svg> </button><script type="module">var e=document.querySelector(`[data-back-to-top]`),t=document.querySelector(`header`);e&&t&&(new IntersectionObserver(([t])=>{e.toggleAttribute(`data-show`,!t?.isIntersecting)}).observe(t),e.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})}));</script> <main id="main" tabindex="-1" class="w-full flex-1 py-6 focus:outline-none lg:max-w-3xl xl:mx-auto"> <div class="lg:grid lg:gap-10">  <article class="prose md:prose-lg prose-code:before:content-none prose-code:after:content-none max-w-none min-w-0" data-pagefind-body data-pagefind-meta="description[data-description]" data-description="0. 前言 最近在用MAC上最好用的git可视工具SourceTree的时候，发现一个从来没用过的工具，叫git flow。于是就突然对这个东西来了兴趣。稍微看了下后，就了解了，原来这是git的一个第三方工具，提供了一种简易的模式，帮助开发者管理branches。 这个工具还是…">    <p class="not-prose mb-3 text-sm font-semibold tracking-wider uppercase"> <a href="/blog/" class="text-accent hover:underline"> <span aria-hidden="true">←</span> Blog </a> </p> <h1 class="mb-2 text-3xl font-bold">Git Flow - A successful Git branching model</h1> <p class="mb-6 max-w-3xl text-muted" data-pagefind-ignore>0. 前言 最近在用MAC上最好用的git可视工具SourceTree的时候，发现一个从来没用过的工具，叫git flow。于是就突然对这个东西来了兴趣。稍微看了下后，就了解了，原来这是git的一个第三方工具，提供了一种简易的模式，帮助开发者管理branches。 这个工具还是…</p>  <div class="not-prose mb-8 border-b border-rule pb-6 text-sm text-muted" data-pagefind-ignore> <p class="overflow-hidden font-sans"> <span class="-ml-4 flex flex-wrap items-center gap-y-1"> <span class="relative flex items-center gap-2 pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span>  <time datetime="2013-05-24">2013/5/24</time> </span> <span class="relative pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span> <a href="/categories/version-control/" class="font-medium text-accent underline-offset-4 hover:underline"> Version Control </a> </span>   </span> </p> <ul aria-label="Tags" class="not-prose mt-3 flex flex-wrap gap-2"> <li class="relative z-10 flex"> <a href="/blog/tags/git/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Git </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/vcs/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> VCS </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/workflow/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> WorkFlow </a> </li> </ul> </div>   <div id="page-text" class="contents">   <h1 id="0-前言">0. 前言</h1>
+<p>最近在用MAC上最好用的git可视工具<a href="http://www.sourcetreeapp.com/" rel="noreferrer noopener" target="_blank">SourceTree</a>的时候，发现一个从来没用过的工具，叫git-flow。于是就突然对这个东西来了兴趣。稍微看了下后，就了解了，原来这是git的一个第三方工具，提供了一种简易的模式，帮助开发者管理branches。</p>
+<p>这个工具还是开源的，可以在github上看到：<a href="https://github.com/nvie/gitflow" rel="noreferrer noopener" target="_blank">https://github.com/nvie/gitflow</a></p>
+<p>所谓的Git Flow概念，起始于Vincent Driessen于2010年写的一篇文章”<a href="http://nvie.com/posts/a-successful-git-branching-model/" rel="noreferrer noopener" target="_blank">A successful Git branching model</a>“。这篇文章阐述了如何使用git，进行一种非常有效的分支管理的方法。当然，这篇文章非但适应git，也适用于svn等其他版本管理工具，它讲述的只是一种分支管理的方法而已。</p>
+<h1 id="1-a-successful-git-branching-model-译文">1. A successful Git branching model 译文</h1>
+<p>接下来我简单翻译下这篇文章：</p>
+<hr>
+<p>本文中我会展示一种开发模型，一年前该模型就已经被我用在所有的项目中（包括工作中的项目和私有项目），结果是非常成功的。我早就想为此写点东西，可直到现在才有时间。本文不会讲述任何项目的细节，只会涉及到分支策略和发布管理。</p>
+<p><a href="/uploads/2013/05/git-branch-1.png"><img src="/media/legacy/assets/git-branch-1.png" alt="git-branch-1"></a></p>
+<p>本文使用<a href="http://git-scm.com/" rel="noreferrer noopener" target="_blank">Git</a>作为所有源码的版本控制工具。</p>
+<h4 id="11-为什么用git">1.1 为什么用Git？</h4>
+<p>要全面了解Git与其它集中式版本控制系统相比的优劣，可以参考这个<a href="https://git.wiki.kernel.org/index.php/GitSvnComparsion" rel="noreferrer noopener" target="_blank">页面</a>。这方面的争论可谓是硝烟弥漫。作为一个开发者，所有这些工具中我最钟情于Git。Git的的确确改变了人们考虑合并及分支的方式。在我之前所处的经典CVS/Subversion世界中，合并/分支总是被认为是有点可怕的事情（“小心合并冲突，丫会恶心到你”），因此你只应偶尔干这种事情。</p>
+<p>但有了Git，这类事情就变得非常简单，分支及合并甚至被认为是你日常版本控制操作的核心之一。例如，在CVS/Subversion的<a href="http://svnbook.red-bean.com/" rel="noreferrer noopener" target="_blank">书</a>中，分支及合并往往在后面的章节才被介绍（针对高级用户），但在每一本<a href="http://book.git-scm.com/" rel="noreferrer noopener" target="_blank">Git的书</a>中，该内容已经在前3章中介绍（基础）。</p>
+<p>简单及易重复性带来的好处就是，分支及合并变得不再可怕。版本控制工具本该帮助我们方便的进行和分支及合并操作。</p>
+<p>简单介绍下工具后，让我们来看开发模型。我讲介绍的模型本质上只是一组步骤，每个团队成员都必须遵循这些步骤以形成一个可靠管理的软件开发过程。</p>
+<h4 id="12-去中心化但仍保持中心化">1.2 去中心化但仍保持中心化</h4>
+<p>在这个分支模型中我们使用的，且被证实工作得很好的仓库配置，其核心是一个中心“真理”仓库。注意只有该仓库才被认为是中心库（由于Git是DVCS [分布式版本控制系统]，在技术层面没有中心库这一东西）。之后我们用origin指代该仓库，因为大多数Git用户都熟悉这个名称。</p>
+<p><a href="/uploads/2013/05/git-branch-2.png"><img src="/media/legacy/assets/git-branch-2.png" alt="git-branch-2"></a></p>
+<p>每个开发者都对origin做push和pull操作。不过除了这种中心化的push-pull关系外，每个开发者还可以从其他开发者或者小组处pull变更。例如，可能两个或更多的开发者一起开发一个大的功能，在往origin永久性的push工作代码之前，他们之间可以执行一些去中心化的操作。在上图中，分别有Alice和Bob、Alice和David、Clair和David这些小组。</p>
+<p>从技术上来说，这仅仅是Alice定义一个Git remote，名字为bob，指向Bob的仓库，反过来也一样。</p>
+<h4 id="13-主要分支">1.3 主要分支</h4>
+<p>此开发模型的核心主要受现有的模型启发。中心仓库包含了两个主要分支，这两个分支的生命周期是无限的：<a href="/uploads/2013/05/git-branch-3.png"><img src="/media/legacy/assets/git-branch-3.png" alt="git-branch-3"></a></p>
+<ul>
+<li>master</li>
+<li>develop</li>
+</ul>
+<p>每个Git用户都应该熟悉origin上的master分支。与master分支平行存在的，是另外一个名为develop的分支。</p>
+<p>我们认为origin/develop分支上的HEAD源码反映了开发过程中最新的提交变更。有人会称之为“集成分支”。该分支是自动化每日构建的代码源。</p>
+<p>当develop分支上的源码到达一个稳定的状态时，就可以发布版本。所有develop上的变更都应该以某种方式合并回master分支，并且使用发布版本号打上标签。稍后我们会讨论具体操作细节。</p>
+<p>因此，每次有变化被合并到master分支时，根据定义这就是一次新的产品版本发布。我们趋向于严格遵守该规范，所以理论上来说，每次master有提交时，我们都可以使用一个Git钩子（hook）脚本来自动构建并部署软件至产品环境服务器。</p>
+<h4 id="14-支持性分支">1.4 支持性分支</h4>
+<p>紧接着主要分支master和develop，我们的开发模型使用多种支持性分支来帮助团队成员间实现并行开发、追踪产品功能、准备产品版本发布、以及快速修复产品问题。与主要分支不同的是，这些分支的生命周期是有限的，它们最终都会被删除。</p>
+<p>我们会用到的分支有这几类：</p>
+<ul>
+<li>功能分支（feature branch）</li>
+<li>发布分支（release branch）</li>
+<li>热补丁分支（hotfix branch）</li>
+</ul>
+<p>上述每种分支都有特定的用途，它们各自关于源自什么分支、合并回什么分支，都有严格的规定。稍后我们逐个进行介绍。</p>
+<p>从技术角度来说，这些分支一点都不“特殊”。分支按照我们对其的使用方式进行分类。技术角度它们都一样是平常的Git分支。</p>
+<h4 id="15-功能分支">1.5 功能分支</h4>
+<p>可能的分支来源：develop<a href="/uploads/2013/05/git-branch-4.png"><img src="/media/legacy/assets/git-branch-4.png" alt="git-branch-4"></a><br>
+必须合并回：develop<br>
+分支命令约定：任何除master, develop, release-*, 或 hotfix-*以外的名称</p>
+<p>功能分支（有时也被称作topic分支）是用来为下一发布版本开发新功能。当开始开发一个功能的时候，该功能会成为哪个发布版本的一部分，往往还不知道。功能分支的重点是，只要功能还在开发，该分支就会一直存在，不过它最终会被合并回develop分支（将该功能加入到发布版本中），或者被丢弃（如果试验的结果令人失望）。</p>
+<p>功能分支往往只存在于开发者的仓库中，而不会出现在origin。</p>
+<h5 id="151-创建一个功能分支">1.5.1 创建一个功能分支</h5>
+<p>开始开发新功能的时候，从develop分支创建功能分支。</p>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.761lg.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git checkout -b myfeature develop</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Switch to a new branch “myfeature”</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ git checkout -b myfeature developSwitch to a new branch “myfeature”"><div></div></button></div></figure></div>
+<h5 id="152-合并完成的功能回develop">1.5.2 合并完成的功能回develop</h5>
+<p>完成的功能应该被合并回develop分支以将功能加入到下一个发布版本中：</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git checkout develop</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Switch to branch ‘develop’</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git merge –-no-ff myfeature</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Updating ea1b82a..05e9557</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">(Summary of changes)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git branch -d myfeature</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Deleted branch myfeature (was 05e9557).</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git push origin develop</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ git checkout developSwitch to branch ‘develop’$ git merge –-no-ff myfeatureUpdating ea1b82a..05e9557(Summary of changes)$ git branch -d myfeatureDeleted branch myfeature (was 05e9557).$ git push origin develop"><div></div></button></div></figure></div>
+<p>上述代码中的–-no-ff标记会使合并永远创建一个新的commit对象，即使该合并能以fast-forward的方式进行。这么做可以避免丢失功能分支存在的历史信息，同时也能清晰的展现一组commit一起构成一个功能。比较下面的图：</p>
+<p><a href="/uploads/2013/05/git-branch-5.png"><img src="/media/legacy/assets/git-branch-5.png" alt="git-branch-5"></a></p>
+<p>在第2张图中，已经无法一眼从Git历史中看到哪些commit对象构成了一个功能——你需要阅读日志以获得该信息。在这种情况下，回退（revert）整个功能（一组commit）就会比较麻烦，而如果使用了-–no-ff就会简单很多。</p>
+<p>是的，这么做会造成一些（空的）commit对象，但这么做是利大于弊的。</p>
+<p>可惜的是，我没能找到方法让–-no-ff成为默认的git merge行为参数，但其实应该这么做。</p>
+<h4 id="16-发布分支">1.6 发布分支</h4>
+<p>可能的分支来源：develop<br>
+必须合并回：develop和master<br>
+分支命名约定：release-*</p>
+<p>发布分支为准备新的产品版本发布做支持。它允许你在最后时刻检查所有的细节。此外，它还允许你修复小bug以及准备版本发布的元数据（例如版本号，构建日期等等）。在发布分支做这些事情之后，develop分支就会显得比较干净，也方便为下一大版本发布接受功能。</p>
+<p>从develop分支创建发布分支的时间通常是develop分支（差不多）能反映新版本所期望状态的时候。至少说，这是时候版本发布所计划的功能都已经合并回了develop分支。而未来其它版本发布计划的功能则不应该合并，它们必须等到当前的版本分支创建好之后才能合并。</p>
+<p>正是在发布分支创建的时候，对应的版本发布才获得一个版本号——不能更早。在该时刻之前，develop分支反映的是“下一版本”的相关变更，但不知道这“下一版本”到底会成为0.3还是1.0，直到发布分支被创建。版本号是在发布分支创建时，基于项目版本号规则确定的。</p>
+<h5 id="161-创建一个发布分支">1.6.1 创建一个发布分支</h5>
+<p>发布分支从develop分支创建。例如，假设1.1.5是当前的产品版本，同时我们即将发布下个版本。develop分支的状态已经是准备好“下一版本”发布了，我们也决定下个版本是1.2（而不是1.1.6或者2.0）。因此我们创建发布分支，并且为其赋予一个能体现新版本号的名称：</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git checkout -b releases-1.2 develop</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Switched to a new branch “release-1.2”</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ ./bump-version.sh 1.2</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Files modified successfully. version bumped to 1.2.</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git commit -a -m “Bumped version number to 1.2”</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">[release-1.2 74d9424] Bumped version number to 1.2</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">1 files changed. 1 insertions(+). 1 deletions(-)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ git checkout -b releases-1.2 developSwitched to a new branch “release-1.2”$ ./bump-version.sh 1.2Files modified successfully. version bumped to 1.2.$ git commit -a -m “Bumped version number to 1.2”[release-1.2 74d9424] Bumped version number to 1.21 files changed. 1 insertions(+). 1 deletions(-)"><div></div></button></div></figure></div>
+<p>创建新分支并转到该分支之后，我们设定版本号。这里的bump-version.sh是一个虚构的shell脚本，它修改一些本地工作区的文件以体现新的版本号。（当然这也可以手动完成——这里只是说要有一些文件变更）接着，提交新版本号。</p>
+<p>新的发布分支可能存在一段时间，直到该版本明确对外交付。这段时间内，该分支上可能会有一些bug的修复（而不是在develop分支上）。在该分支上添加新功能是严格禁止的。新功能必须合并到develop分支，然后等待下一个版本发布。</p>
+<h5 id="162-结束一个发布分支">1.6.2 结束一个发布分支</h5>
+<p>当发布分支达到一个可以正式发布的状态时，我们就需要执行一些操作。首先，将发布分支合并至master（记住，我们之前定义master分支上的每一个commit都对应一个新版本）。接着，master分支上的commit必须被打上标签（tag），以方便将来寻找历史版本。最后，发布分支上的变更需要合并回develop，这样将来的版本也能包含相关的bug修复。</p>
+<p>前两步在Git中的操作：</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git checkout master</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Switched to branch ‘master’</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git merge –-no-ff release-1.2</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Merge made by recursive.</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">(Summary of changes)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git tag -a 1.2</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ git checkout masterSwitched to branch ‘master’$ git merge –-no-ff release-1.2Merge made by recursive.(Summary of changes)$ git tag -a 1.2"><div></div></button></div></figure></div>
+<p>现在版本发布完成了，而且为未来的查阅提供了标签。</p>
+<p>**提醒：**你可能同时也会想要用 -s 或者 -u <key> 来对标签进行签名。</p>
+<p>为了能保留发布分支上的变更，我们还需要将分支合并回develop。在Git中：</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git checkout develop</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Switched to branch ‘develop’</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git merge –-no-ff release-1.2</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Merge made by recursive.</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">(Summary of changes)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ git checkout developSwitched to branch ‘develop’$ git merge –-no-ff release-1.2Merge made by recursive.(Summary of changes)"><div></div></button></div></figure></div>
+<p>这一操作可能会导致合并冲突（可能性还很大，因为我们改变了版本号）。如果发现，则修复之并提交。</p>
+<p>现在工作才算真正完成了，最后一步是删除发布分支，因为我们已不再需要它：</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">$ git branch -d release-1.2</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e4e4e7;--1:#1f2937">Deleted branch release-1.2 (was ff452fe).</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ git branch -d release-1.2Deleted branch release-1.2 (was ff452fe)."><div></div></button></div></figure></div>
+<h4 id="17-热补丁分支">1.7 热补丁分支</h4>
+<p>可能的分支来源：master<a href="/uploads/2013/05/git-branch-6.png"><img src="/media/legacy/assets/git-branch-6.png" alt="git-branch-6"></a><br>
+必须合并回：develop和master<br>
+分支命名约定：hotfix-*</p>
+<p>热补丁分支和发布分支十分类似，它的目的也是发布一个新的产品版本，尽管是不在计划中的版本发布。当产品版本发现未预期的问题的时候，就需要理解着手处理，这个时候就要用到热补丁分支。当产品版本的重大bug需要立即解决的时候，我们从对应版本的标签创建出一个热补丁分支。</p>
+<p>使用热补丁分支的主要作用是（develop分支上的）团队成员可以继续工作，而另外的人可以在热补丁分支上进行快速的产品bug修复。</p>
+<h5 id="171-创建一个热补丁分支">1.7.1 创建一个热补丁分支</h5>
+<p>热补丁分支从master分支创建。例如，假设1.2是当前正在被使用的产品版本，由于一个严重的bug，产品引起了很多问题。同时，develop分支还处于不稳定状态，无法发布新的版本。这时我们可以创建一个热补丁分支，并在该分支上修复问题：</p>
+<p><strong>$ git checkout -b hotfix-1.2.1 master</strong><br>
+Switched to a new branch “hotfix-1.2.1″<br>
+<strong>$ ./bump-version.sh 1.2.1</strong><br>
+Files modified successfully, version bumped to 1.2.1.<br>
+<strong>$ git commit -a -m “Bumped version number to 1.2.1″</strong><br>
+[hotfix-1.2.1 41e61bb] Bumped version number to 1.2.1<br>
+1 files changed, 1 insertions(+), 1 deletions(-)</p>
+<p>不要忘了在创建热补丁分之后设定一个新的版本号！</p>
+<p>然后，修复bug并使用一个或者多个单独的commit提交。</p>
+<p><strong>$ git commit -m “Fixed severe production problem”</strong><br>
+[hotfix-1.2.1 abbe5d6] Fixed severe production problem<br>
+5 files changed, 32 insertions(+), 17 deletions(-)</p>
+<h5 id="172-结束一个热补丁分支">1.7.2 结束一个热补丁分支</h5>
+<p>修复完成后，热补丁分支需要合并回master，但同时它还需要被合并回develop，这样相关的修复代码才会同时被包含在下个版本中。这与我们完成发布分支很类似。</p>
+<p>首先，更新master分支并打上标签。</p>
+<p><strong>$ git checkout master</strong><br>
+Switched to branch ‘master’<br>
+<strong>$ git merge –-no-ff hotfix-1.2.1</strong><br>
+Merge made by recursive.<br>
+(Summary of changes)<br>
+<strong>$ git tag -a 1.2.1</strong></p>
+<p>**提醒：**你可能同时也会想要用 -s 或者 -u <key> 来对标签进行签名。</p>
+<p>接着，将修复代码合并到develop：</p>
+<p><strong>$ git checkout develop</strong><br>
+Switched to branch ‘develop’<br>
+<strong>$ git merge –-no-ff hotfix-1.2.1</strong><br>
+Merge made by recursive.<br>
+(Summary of changes)</p>
+<p>这里还有个例外情况，<strong>如果这个时候有发布分支存在，热补丁分支的变更则应该合并至发布分支，而不是develop</strong>。将热补丁合并到发布分支，也意味着当发布分支结束的时候，变更最终会被合并到develop。（如果develop上的开发工作急需热补丁并无法等待发布分支完成，这时你也已经可以安全地将热补丁合并到develop分支。）</p>
+<p>最后，删除临时的热补丁分支：</p>
+<p><strong>$ git branch -d hotfix-1.2.1</strong><br>
+Deleted branch hotfix-1.2.1 (was abbe5d6).</p>
+<h4 id="18-小结">1.8 小结</h4>
+<p>虽然这个分支模型中没有什么特别新鲜的东西，但本文起始处的“全景图”事实上在我们的项目中起到了非常大的作用。它帮助建立了优雅的，易理解的概念模型，使得团队成员能够快速建立并理解一个公用的分支和发布过程。</p>
+<p>我同时也提供了一个该图对应的<a href="http://github.com/downloads/nvie/gitflow/Git-branching-model.pdf" rel="noreferrer noopener" target="_blank">高质量PDF版本</a>。你可以打印出来并挂在墙上，随时参考。</p>
+<h1 id="2-smart-branching-with-sourcetree-and-git-flow">2. Smart branching with SourceTree and Git-flow</h1>
+<p>回到一开始讲的sourcetree的git flow工具，虽然这个工具并不是sourcetree自创的，而是在github上已经有的一个开源工具，不过sourcetree是我知道的第一个将这个功能集成到可视化工具内的工具。</p>
+<p>在sourcetree的官方博客上，有一篇文章讲述了怎么使用这个功能。链接：<a href="http://blog.sourcetreeapp.com/2012/08/01/smart-branching-with-sourcetree-and-git-flow/" rel="noreferrer noopener" target="_blank">Smart branching with SourceTree and Git-flow</a></p>
+<p>只要能看懂上面的那篇译文，你就能了解git flow做了点什么，其实无非就是将自己手动创建和合并分支的工作交给了git flow而已，同样的，sourcetree也只不过是做了一个可视化界面按钮而已。</p>
+<p>所以这里我就不翻译了，上面的译文理解之后，这篇博文就不难理解了，按照步骤操作，git flow的功能你就手到擒来了~</p>
+   <div class="not-prose mt-12 flex items-center gap-4 rounded-xl border border-rule bg-surface p-5 font-sans text-sm" data-pagefind-ignore> <img src="/photo.jpg" alt="Jonathan Dai" width="48" height="48" class="h-12 w-12 shrink-0 rounded-full border border-rule object-cover" loading="lazy"> <p class="text-muted"> Some tech &amp; personal blog posts ·
+<a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="font-medium text-heading underline-offset-4 hover:text-accent hover:underline"> <strong>Jonathan Dai</strong> on GitHub
+</a> </p> </div> <nav aria-label="More posts" class="not-prose mt-16 flex flex-wrap gap-4"> <a href="/posts/2013/05/git-diff-between-reset-revert/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent"> <span class="text-xs font-semibold tracking-wider text-muted uppercase"> <span aria-hidden="true">←</span> Previous
+</span> <span class="font-semibold text-heading group-hover:text-accent">Git Reset 与 Revert 的差别</span> </a> <a href="/posts/2013/06/steve-yegge-google-interview/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent items-end text-right"> <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+Next <span aria-hidden="true">→</span> </span> <span class="font-semibold text-heading group-hover:text-accent">Steve Yegge：Google面试秘籍</span> </a> </nav> </div> </article>  </div>  </main> <footer class="mt-16 border-t border-rule pt-10 pb-20 text-sm text-muted sm:pb-12"> <div class="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-16"> <div> <a href="/" class="text-xl text-heading"><span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span></a> <p class="mt-3 text-body">Some tech &amp; personal blog posts</p> <p class="mt-1.5 text-xs text-muted">
+© 2027 Jonathan Dai. Built with
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://astro.build" target="_blank" rel="noreferrer noopener">Astro</a> &amp;
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://mermaid.js.org" target="_blank" rel="noreferrer noopener">Mermaid</a>.
+</p> </div> <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-8 sm:gap-x-16"> <div> <p id="footer-0" class="font-semibold text-heading"> Blog </p> <ul aria-labelledby="footer-0" class="mt-3 space-y-2.5"> <li> <a href="/blog/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> All posts </a> </li><li> <a href="/categories/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Categories </a> </li><li> <a href="/blog/tags/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Tags </a> </li><li> <a href="/rss.xml" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> RSS feed </a> </li> </ul> </div><div> <p id="footer-1" class="font-semibold text-heading"> Links </p> <ul aria-labelledby="footer-1" class="mt-3 space-y-2.5"> <li> <a href="/about/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> About </a> </li><li> <a href="https://github.com/agreatfool" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading" target="_blank" rel="noreferrer noopener"> GitHub </a> </li> </ul> </div> </nav> </div> </footer> </body> </html> 

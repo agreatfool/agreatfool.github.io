@@ -1,0 +1,1345 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="1. 前言 分布式系统因其使用的组件较多，复杂度较高，较难掌握。常说，写出一个能跑的东西很简单，但要全面掌握一门技术，并能够在任何情况下解决其发生的问题，则要难得多得多。分布式系统的难，更多的在于使用的组件多，每一个组件如果都需要掌握其从设计到运行的一系列技术细节就非常困难。此…"><title>分布式系统实战 · Xenojoshua</title><link rel="canonical" href="https://xenojoshua.com/posts/2019/07/dist-system-practice/"><meta property="og:type" content="article"><meta property="article:published_time" content="2019-07-13T00:00:00.000Z"><meta property="article:tag" content="DistributedSystem"><meta property="article:tag" content="Docker"><meta property="article:tag" content="Kubernetes"><meta property="article:tag" content="Envoy"><meta property="article:tag" content="Istio"><meta property="article:tag" content="gRPC"><meta property="article:tag" content="Golang"><meta property="article:tag" content="Monitor"><meta property="article:tag" content="Metrics"><meta property="article:tag" content="Performance"><meta property="article:tag" content="Benchmark"><meta property="article:tag" content="Prometheus"><meta property="article:tag" content="Grafana"><meta property="article:tag" content="Jaeger"><meta property="article:tag" content="TimeSeriesDB"><meta property="article:tag" content="DevOps"><meta property="article:tag" content="Kafka"><meta property="article:tag" content="MessageQueue"><meta property="article:tag" content="OpenTracing"><meta property="article:tag" content="Elasticsearch"><meta property="article:tag" content="Keynote"><meta property="article:tag" content="Linode"><meta property="article:tag" content="Vultr"><meta property="og:url" content="https://xenojoshua.com/posts/2019/07/dist-system-practice/"><meta property="og:site_name" content="Xenojoshua"><meta property="og:title" content="分布式系统实战"><meta property="og:description" content="1. 前言 分布式系统因其使用的组件较多，复杂度较高，较难掌握。常说，写出一个能跑的东西很简单，但要全面掌握一门技术，并能够在任何情况下解决其发生的问题，则要难得多得多。分布式系统的难，更多的在于使用的组件多，每一个组件如果都需要掌握其从设计到运行的一系列技术细节就非常困难。此…"><meta property="og:image" content="https://xenojoshua.com/media/default-social-image.jpg"><meta property="og:image:alt" content="分布式系统实战"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Xenojoshua RSS" href="/rss.xml"><script async src="https://www.googletagmanager.com/gtag/js?id=G-FHVTN0K4SH"></script><script>(function(){const gaId = "G-FHVTN0K4SH";
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', gaId);
+          })();</script> <script>
+  const lightModePref = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Storage can be blocked (privacy settings, sandboxed frames); fall back to the system theme
+  // rather than letting an exception stop this script.
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  }
+
+  function getUserPref() {
+    return getStoredTheme() || (lightModePref.matches ? 'light' : 'dark');
+  }
+
+  function setTheme(newTheme) {
+    if (newTheme !== 'light' && newTheme !== 'dark') {
+      return console.warn(
+        `Invalid theme value '${newTheme}' received. Expected 'light' or 'dark'.`,
+      );
+    }
+
+    const root = document.documentElement;
+
+    // root already set to newTheme, exit early
+    if (newTheme === root.getAttribute('data-theme')) {
+      return;
+    }
+
+    root.setAttribute('data-theme', newTheme);
+  }
+
+  // initial setup
+  setTheme(getUserPref());
+
+  // listen for pageshow event, browser restored page from bfcache
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      setTheme(getUserPref());
+    }
+  });
+
+  // listen for theme-change custom event, fired by src/components/ThemeToggle.astro
+  // Only the toggle saves a theme, so visitors who never use it keep following their system.
+  document.addEventListener('theme-change', (e) => {
+    setTheme(e.detail.theme);
+    try {
+      localStorage.setItem('theme', e.detail.theme);
+    } catch {
+      // Not saved; the choice lasts until the next page load.
+    }
+  });
+
+  // listen for prefers-color-scheme change.
+  lightModePref.addEventListener('change', (e) => {
+    if (!getStoredTheme()) {
+      setTheme(e.matches ? 'light' : 'dark');
+    }
+  });
+</script><style>:root{--mermaid-page:#fff;--mermaid-text:#2b2e33;--mermaid-line:#566066;--mermaid-node:#f3eef7;--mermaid-accent:#c24c66;--mermaid-secondary:#e7f1ec;--mermaid-secondary-border:#5d8682;--mermaid-tertiary:#f5f5f8;--mermaid-tertiary-border:#5d8682;--mermaid-edge-label:#f5f5f8;--mermaid-cluster:#f0f0f4;--mermaid-cluster-title:#b3405f;--mermaid-band:#f5f5f8;--mermaid-band-alt:#fff;--mermaid-grid:#d5d8dc;--mermaid-done:#e4e6ea;--mermaid-done-border:#8b949b;--mermaid-active-border:#2f7f78;--mermaid-critical:#f8dcd6;--mermaid-critical-border:#c0392b;--mermaid-excluded:#eceef1;--mermaid-today:#c24c66;--mermaid-note:#fdf1dc;--mermaid-row-odd:#fff;--mermaid-row-even:#f5f5f8;--mermaid-series-0:#c24c66;--mermaid-series-1:#2f7f78;--mermaid-series-2:#ac641b;--mermaid-series-3:#4c63b6;--mermaid-series-4:#8a4fb0;--mermaid-series-5:#2c844b;--mermaid-series-6:#b5477f;--mermaid-series-7:#5f6670;--mermaid-on-series:#fff}html[data-theme=dark]{--mermaid-page:#18181b;--mermaid-text:#d3d6db;--mermaid-line:#9aa4ac;--mermaid-node:#2b2f37;--mermaid-accent:#5dc49b;--mermaid-secondary:#2f3a39;--mermaid-secondary-border:#db8ab0;--mermaid-tertiary:#262b33;--mermaid-tertiary-border:#5dc49b;--mermaid-edge-label:#22262e;--mermaid-cluster:#262b33;--mermaid-cluster-title:#5dc49b;--mermaid-band:#22262e;--mermaid-band-alt:#1b1e24;--mermaid-grid:#3a4048;--mermaid-done:#3a4048;--mermaid-done-border:#9aa4ac;--mermaid-active-border:#5dc49b;--mermaid-critical:#4a2a2d;--mermaid-critical-border:#f08f7f;--mermaid-excluded:#2b2f37;--mermaid-today:#f08f7f;--mermaid-note:#3b3424;--mermaid-row-odd:#22262e;--mermaid-row-even:#2b2f37;--mermaid-series-0:#5dc49b;--mermaid-series-1:#db8ab0;--mermaid-series-2:#e0b45c;--mermaid-series-3:#7fa8f0;--mermaid-series-4:#b996e6;--mermaid-series-5:#6cc4d4;--mermaid-series-6:#f08f7f;--mermaid-series-7:#a3aab2;--mermaid-on-series:#1b1e24}
+</style><link rel="stylesheet" href="/_astro/_..DlQOX1Vi.css"><link rel="stylesheet" href="/_astro/Base.Bnmk32U1.css"><script type="module" src="/_astro/page.CEza4sd5.js"></script></head> <body class="mx-auto flex min-h-screen max-w-3xl flex-col bg-page px-4 text-body antialiased lg:max-w-5xl"> <a href="#main" class="sr-only rounded bg-surface px-3 py-2 font-medium text-heading focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">Skip to content</a> <header class="py-4 lg:py-6"> <script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.V5f-U7yv.js"></script><script type="module">var e=()=>document.documentElement.getAttribute(`data-theme`)===`dark`,t=class extends HTMLElement{#e=null;#t=null;connectedCallback(){queueMicrotask(()=>{let t=this.querySelector(`button`);if(t){t.setAttribute(`role`,`switch`),t.setAttribute(`aria-checked`,String(e())),this.#t=new MutationObserver(()=>{t.setAttribute(`aria-checked`,String(e()))}),this.#t.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),this.#e=new AbortController;let{signal:n}=this.#e;t.addEventListener(`click`,()=>{let n=new CustomEvent(`theme-change`,{detail:{theme:e()?`light`:`dark`}});document.dispatchEvent(n),t.removeAttribute(`data-preview`)},{signal:n}),t.addEventListener(`pointerenter`,e=>{e.pointerType!==`touch`&&t.setAttribute(`data-preview`,``)},{signal:n}),t.addEventListener(`pointerleave`,()=>t.removeAttribute(`data-preview`),{signal:n})}else console.warn(`Theme Toggle: No button found`)})}disconnectedCallback(){this.#t?.disconnect(),this.#t=null,this.#e?.abort(),this.#e=null}};customElements.define(`theme-toggle`,t);</script><site-menu class="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-4 lg:gap-x-6"> <a href="/" class="mr-auto flex min-h-9 items-center text-xl text-heading sm:text-2xl"> <span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span> </a> <nav id="site-nav" aria-label="Site" class="order-last w-full lg:order-none lg:w-auto"> <ul class="flex flex-wrap gap-x-7 gap-y-1 text-sm font-medium max-lg:mt-2 max-lg:flex-col max-lg:gap-y-0 max-lg:border-y max-lg:border-rule max-lg:py-2 max-lg:text-base"> <li> <a href="/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Home </a> </li><li> <a href="/blog/" aria-current="true" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Blog </a> </li><li> <a href="/categories/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Categories </a> </li><li> <a href="/blog/tags/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> Tags </a> </li><li> <a href="/about/" class="block py-1 text-muted underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading aria-[current]:underline max-lg:py-2.5"> About </a> </li> <li> <a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 py-1 text-muted hover:text-accent max-lg:py-2.5"> <svg aria-hidden="true" focusable="false" class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.56 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"></path> </svg> <span class="lg:sr-only">GitHub</span> </a> </li> </ul> </nav> <button aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" class="search-open" id="search-open" type="button"> <svg aria-hidden="true" class="search-open-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- The word is only for assistive tech. The key shows where there's a mouse and room. --> <span class="search-open-name">Search</span><kbd class="search-open-key" aria-hidden="true">⌘K</kbd> </button> <!-- Inline, so that the key is right before the button is first drawn, and the header never shifts. --> <script>
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+    const key = document.querySelector('.search-open-key');
+    key.textContent = 'Ctrl K';
+    key.classList.add('is-long');
+  }
+</script> <dialog aria-labelledby="search-name" class="search-dialog" id="search-dialog"> <h2 class="sr-only" id="search-name">Search</h2> <form class="search-bar" role="search"> <svg aria-hidden="true" class="search-field-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" viewBox="0 0 24 24"> <circle cx="10.5" cy="10.5" r="6.5"></circle> <path d="m15.5 15.5 5 5"></path> </svg> <!-- Not type="search", where Escape clears the text in some browsers and closes in others. --> <input aria-describedby="search-status" aria-label="Search" autocapitalize="off" autocomplete="off" autocorrect="off" class="search-input" data-1p-ignore enterkeyhint="search" id="search-input" inputmode="search" placeholder="Search" role="searchbox" spellcheck="false" type="text"> <button class="search-close" id="search-close" type="button"> <span class="sr-only">Close search</span> <!-- One of these shows: the key where there's a mouse and a wide window, else the X. --> <kbd>Esc</kbd> <svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24"> <path d="M6 18L18 6M6 6l12 12"></path> </svg> </button> </form> <div class="search-body" id="search-body"> <p class="search-status" id="search-status" role="status"></p> <!-- With a mouse, search.ts makes this a listbox, with "Show more" as its last option. --> <div id="search-list"> <ul class="search-hits" id="search-hits" role="list"></ul> <button class="search-more" hidden id="search-more" type="button"></button> </div> <nav aria-labelledby="search-pages-name" class="search-pages" id="search-pages"> <p class="search-pages-name" id="search-pages-name">Pages</p> <ul role="list"> <li> <a href="/posts/2022/09/workout/">轻量级健身综合入门指引</a> </li><li> <a href="/posts/2020/03/japanese/">日语自学笔记</a> </li><li> <a href="/posts/2018/01/node-v8-gc/">Node.JS Profile 1.2 V8 GC详解</a> </li><li> <a href="/posts/2016/11/mobile-reverse-code-engineering/">移动应用逆向工程</a> </li><li> <a href="/blog/">All Posts (Blog)</a> </li><li> <a href="/categories/">Categories</a> </li><li> <a href="/blog/tags/">Tags</a> </li> </ul> </nav> </div> <!-- Where there's a mouse and room, this line has the close button, in place of the one above. --> <div class="search-keys" id="search-keys"> <!-- The keys are drawn, because a font puts ↵ higher than ↑ and ↓. --><p aria-hidden="true" class="search-hints"> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,19 12,5"></polyline> <polyline points="6,11 12,5 18,11"></polyline> </svg></kbd><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="12,5 12,19"></polyline> <polyline points="6,13 12,19 18,13"></polyline> </svg></kbd></span>to move
+</span> <span class="search-hint"> <span class="search-hint-keys"><kbd><svg aria-hidden="true" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"> <polyline points="19,6 19,13 5,13"></polyline> <polyline points="10,8 5,13 10,18"></polyline> </svg></kbd></span>to open
+</span> </p> <button class="search-keys-close" id="search-keys-close" type="button"> <kbd>Esc</kbd> to close
+</button> </div> </dialog> <button type="button" aria-controls="site-nav" class="group h-9 w-9 cursor-pointer p-1.5 hover:text-accent lg:hidden" hidden> <span class="sr-only">Menu</span> <svg aria-hidden="true" focusable="false" class="h-6 w-6 group-aria-expanded:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M4 7h16M4 12h16M4 17h16"></path> </svg> <svg aria-hidden="true" focusable="false" class="hidden h-6 w-6 group-aria-expanded:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"> <path d="M6 6l12 12M18 6L6 18"></path> </svg> </button> <span aria-hidden="true" class="hidden h-5 w-px bg-rule lg:block"></span> <theme-toggle data-astro-cid-l6lhmie6="true"> <button class="relative h-9 w-9 cursor-pointer" type="button" data-astro-cid-l6lhmie6> <span class="sr-only" data-astro-cid-l6lhmie6>Dark Theme</span> <svg aria-hidden="true" class="absolute inset-1 h-7 w-7" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" data-astro-cid-l6lhmie6> <defs data-astro-cid-l6lhmie6>  <mask id="theme-disc-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <rect x="-6" y="-6" width="36" height="36" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></rect> <circle class="shadow" cx="17.5" cy="8.5" r="6.75" fill="#000" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> <mask id="theme-shadow-1" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="36" data-astro-cid-l6lhmie6> <circle class="disc-area" cx="12" cy="12" r="9.75" fill="#fff" stroke="none" data-astro-cid-l6lhmie6></circle> </mask> </defs> <g mask="url(#theme-disc-1)" data-astro-cid-l6lhmie6> <circle class="disc" cx="12" cy="12" r="9" data-astro-cid-l6lhmie6></circle> </g> <g mask="url(#theme-shadow-1)" data-astro-cid-l6lhmie6> <circle class="shadow" cx="17.5" cy="8.5" r="7.5" data-astro-cid-l6lhmie6></circle> </g> <path class="rays" d="M22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1" data-astro-cid-l6lhmie6></path> <path class="star" d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" data-astro-cid-l6lhmie6></path> <path class="star" d="M19 11h2m-1 -1v2" data-astro-cid-l6lhmie6></path> </svg> </button> </theme-toggle> </site-menu> </header><script type="module">var e=class extends HTMLElement{#e=null;#t=()=>this.#i(!this.hasAttribute(`data-open`));#n=e=>{e.key===`Escape`&&this.hasAttribute(`data-open`)&&(this.#i(!1),this.#e?.focus())};connectedCallback(){queueMicrotask(()=>this.#r())}#r(){this.isConnected&&(this.#e=this.querySelector(`button[aria-controls]`),this.#e?(this.#e.hidden=!1,this.#e.setAttribute(`aria-expanded`,`false`),this.setAttribute(`data-enhanced`,``),this.#e.addEventListener(`click`,this.#t),this.addEventListener(`keydown`,this.#n)):console.warn(`Site Menu: No button[aria-controls] found`))}disconnectedCallback(){this.#e?.removeEventListener(`click`,this.#t),this.removeEventListener(`keydown`,this.#n),this.#e=null}#i(e){this.toggleAttribute(`data-open`,e),this.#e?.setAttribute(`aria-expanded`,String(e))}};customElements.define(`site-menu`,e);</script> <button type="button" data-back-to-top class="invisible fixed right-4 bottom-4 z-30 flex h-12 w-12 translate-y-2 cursor-pointer items-center justify-center rounded-full border-[2.5px] border-accent bg-page text-accent opacity-0 transition-[opacity,translate,visibility,background-color,color] duration-200 hover:bg-accent hover:text-on-accent data-show:visible data-show:translate-y-0 data-show:opacity-100 motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden"> <span class="sr-only">Back to top</span> <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19V5M6 11l6-6 6 6"></path> </svg> </button><script type="module">var e=document.querySelector(`[data-back-to-top]`),t=document.querySelector(`header`);e&&t&&(new IntersectionObserver(([t])=>{e.toggleAttribute(`data-show`,!t?.isIntersecting)}).observe(t),e.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})}));</script> <main id="main" tabindex="-1" class="w-full flex-1 py-6 focus:outline-none"> <div class="lg:grid lg:gap-10 lg:grid-cols-[minmax(0,1fr)_13rem] xl:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]">  <article class="prose md:prose-lg prose-code:before:content-none prose-code:after:content-none max-w-none min-w-0 xl:col-start-2" data-pagefind-body data-pagefind-meta="description[data-description]" data-description="1. 前言 分布式系统因其使用的组件较多，复杂度较高，较难掌握。常说，写出一个能跑的东西很简单，但要全面掌握一门技术，并能够在任何情况下解决其发生的问题，则要难得多得多。分布式系统的难，更多的在于使用的组件多，每一个组件如果都需要掌握其从设计到运行的一系列技术细节就非常困难。此…"> <details data-toc-bar data-pagefind-ignore class="toc-bar group not-prose lg:hidden"> <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm [&amp;::-webkit-details-marker]:hidden">  <span data-toc-current class="min-w-0 truncate font-medium"> 分布式系统实战 </span> <span class="inline-flex shrink-0 items-center gap-1.5 text-muted group-open:text-heading">
+On this page
+<svg aria-hidden="true" focusable="false" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"> <path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path> </svg> </span> </summary> <div class="toc-bar-panel"> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#11-相关资源清单" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1 相关资源清单 </a> </li><li class="pl-4"> <a href="#111-实践代码-practice_code" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1.1 实践代码 {#PRACTICE_CODE} </a> </li><li class="pl-4"> <a href="#112-组件实验代码" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1.2 组件实验代码 </a> </li><li class="pl-4"> <a href="#113-go语言实验代码" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1.3 go语言实验代码 </a> </li><li class="pl-4"> <a href="#114-组件专题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1.4 组件专题 </a> </li><li> <a href="#31-组件列表" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1 组件列表 </a> </li><li> <a href="#311-部分未实践组件" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1.1 部分未实践组件 </a> </li><li> <a href="#32-数据模型" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.2 数据模型 </a> </li><li> <a href="#33-业务流程" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.3 业务流程 </a> </li><li> <a href="#34-系统架构" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.4 系统架构 </a> </li><li> <a href="#35-部署拓扑" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.5 部署拓扑 </a> </li><li> <a href="#41-测试目标-test_target" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.1 测试目标 {#TEST_TARGET} </a> </li><li> <a href="#42-测试硬件" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.2 测试硬件 </a> </li><li> <a href="#43-测试规划" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.3 测试规划 </a> </li><li> <a href="#44-监控清单" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.4 监控清单 </a> </li><li> <a href="#45-部署工程" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.5 部署工程 </a> </li><li> <a href="#46-测试执行--报告制作" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.6 测试执行 &amp; 报告制作 </a> </li><li class="pl-4"> <a href="#461-获取elasticsearchkibana数据" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.6.1 获取Elasticsearch（Kibana）数据 </a> </li><li class="pl-4"> <a href="#462-获取jaeger数据" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.6.2 获取Jaeger数据 </a> </li><li> <a href="#51-第一次测试" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.1 第一次测试 </a> </li><li> <a href="#52-第二次测试" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.2 第二次测试 </a> </li><li> <a href="#监控清单-monitoring_list" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 监控清单 {#MONITORING_LIST} </a> </li><li class="pl-4"> <a href="#host" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Host </a> </li><li class="pl-4"> <a href="#container" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Container </a> </li><li class="pl-4"> <a href="#memcached" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Memcached </a> </li><li class="pl-4"> <a href="#mysql" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> MySQL </a> </li><li class="pl-4"> <a href="#prometheus" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Prometheus </a> </li><li class="pl-4"> <a href="#kafka-jmx" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Kafka JMX </a> </li><li class="pl-4"> <a href="#kafka-exporter" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Kafka Exporter </a> </li><li class="pl-4"> <a href="#jaeger-agent" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Jaeger Agent </a> </li><li class="pl-4"> <a href="#jaeger-collector" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Jaeger Collector </a> </li><li class="pl-4"> <a href="#filebeat" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Filebeat </a> </li><li class="pl-4"> <a href="#elasticsearch" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Elasticsearch </a> </li><li class="pl-4"> <a href="#golang" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Golang </a> </li> </ul> </nav> </div> </details>   <p class="not-prose mb-3 text-sm font-semibold tracking-wider uppercase"> <a href="/blog/" class="text-accent hover:underline"> <span aria-hidden="true">←</span> Blog </a> </p> <h1 class="mb-2 text-3xl font-bold">分布式系统实战</h1> <p class="mb-6 max-w-3xl text-muted" data-pagefind-ignore>1. 前言 分布式系统因其使用的组件较多，复杂度较高，较难掌握。常说，写出一个能跑的东西很简单，但要全面掌握一门技术，并能够在任何情况下解决其发生的问题，则要难得多得多。分布式系统的难，更多的在于使用的组件多，每一个组件如果都需要掌握其从设计到运行的一系列技术细节就非常困难。此…</p>  <div class="not-prose mb-8 border-b border-rule pb-6 text-sm text-muted" data-pagefind-ignore> <p class="overflow-hidden font-sans"> <span class="-ml-4 flex flex-wrap items-center gap-y-1"> <span class="relative flex items-center gap-2 pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span>  <time datetime="2019-07-13">2019/7/13</time> </span> <span class="relative pl-4"> <span aria-hidden="true" class="absolute left-1.5">·</span> <a href="/categories/distributedsystem/" class="font-medium text-accent underline-offset-4 hover:underline"> DistributedSystem </a> </span>   </span> </p> <ul aria-label="Tags" class="not-prose mt-3 flex flex-wrap gap-2"> <li class="relative z-10 flex"> <a href="/blog/tags/distributedsystem/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> DistributedSystem </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/docker/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Docker </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/kubernetes/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Kubernetes </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/envoy/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Envoy </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/istio/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Istio </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/grpc/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> gRPC </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/golang/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Golang </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/monitor/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Monitor </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/metrics/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Metrics </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/performance/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Performance </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/benchmark/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Benchmark </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/prometheus/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Prometheus </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/grafana/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Grafana </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/jaeger/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Jaeger </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/timeseriesdb/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> TimeSeriesDB </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/devops/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> DevOps </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/kafka/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Kafka </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/messagequeue/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> MessageQueue </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/opentracing/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> OpenTracing </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/elasticsearch/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Elasticsearch </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/keynote/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Keynote </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/linode/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Linode </a> </li><li class="relative z-10 flex"> <a href="/blog/tags/vultr/" class="rounded-full border border-rule px-2.5 py-0.5 font-sans text-xs text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"> Vultr </a> </li> </ul> </div>   <div id="page-text" class="contents">   <h1 id="1-前言">1. 前言</h1>
+<p>分布式系统因其使用的组件较多，复杂度较高，较难掌握。常说，写出一个能跑的东西很简单，但要全面掌握一门技术，并能够在任何情况下解决其发生的问题，则要难得多得多。分布式系统的难，更多的在于使用的组件多，每一个组件如果都需要掌握其从设计到运行的一系列技术细节就非常困难。此外，分布式系统的监控和分析也很难，也是因其组件多造成的，一个请求流转于多个组件之间，就很难定位当问题发生的时候其源头何在。</p>
+<p>在长期的工作中，一直都没有实地进行实践的机会（公司体量、投入、团队管理等各种因素），因此就萌生了自己做一个实践项目，然后在云服务器上部署进行测试实验的念头。在此付诸实行。</p>
+<h2 id="11-相关资源清单">1.1 相关资源清单</h2>
+<p>下面将大量资料进行清单整理，方便后续取用。</p>
+<h3 id="111-实践代码-practice_code">1.1.1 实践代码 {#PRACTICE_CODE}</h3>
+<p>该项目的实际实践代码在：<a href="https://github.com/agreatfool/dist-system-practice/tree/master/golang/src/dist-system-practice" rel="noreferrer noopener" target="_blank">dist-system-practice/golang/src/dist-system-practice/</a>。该处的README主要提供了：</p>
+<ul>
+<li>应用程序（Web、Service、Consumer）的环境变量清单</li>
+<li>开发环境的组件清单及端口描述</li>
+<li>开发环境的部署及启动命令</li>
+<li>代码文件结构描述</li>
+</ul>
+<p>线上环境的部署、启动、测试、导出数据等功能的相关实现在脚本：<a href="https://github.com/agreatfool/dist-system-practice/blob/master/golang/src/dist-system-practice/bash/prod/cluster/src/index.ts" rel="noreferrer noopener" target="_blank">cluster/src/index.ts</a>。其功能及使用描述在：<a href="https://github.com/agreatfool/dist-system-practice/blob/master/golang/src/dist-system-practice/bash/prod/cluster/README.md" rel="noreferrer noopener" target="_blank">README.md</a>。</p>
+<p>线上服务器拓扑及服务网格相关的配置在：<a href="https://github.com/agreatfool/dist-system-practice/blob/master/golang/src/dist-system-practice/bash/prod/cluster/src/index.ts#L22" rel="noreferrer noopener" target="_blank">index.ts#L22</a>。</p>
+<p>Grafana数据导出相关配置在：<a href="https://github.com/agreatfool/dist-system-practice/blob/master/golang/src/dist-system-practice/bash/prod/cluster/src/index.ts#L151" rel="noreferrer noopener" target="_blank">index.ts#L151</a>。</p>
+<h3 id="112-组件实验代码">1.1.2 组件实验代码</h3>
+<p>部分组件的简单实验代码在：<a href="https://github.com/agreatfool/dist-system-practice/tree/master/experiment" rel="noreferrer noopener" target="_blank">dist-system-practice/experiment/</a>。</p>
+<h3 id="113-go语言实验代码">1.1.3 go语言实验代码</h3>
+<p>go语言的简单实验代码在：<a href="https://github.com/agreatfool/dist-system-practice/tree/master/golang/src/experiment" rel="noreferrer noopener" target="_blank">dist-system-practice/golang/src/experiment/</a>。</p>
+<h3 id="114-组件专题">1.1.4 组件专题</h3>
+<p>对于项目中使用到的一系列组件，我这里都做过比较深入的使用测试及调研，并制作了一系列的专题博文。可以参见列表：<a href="#COMPONENT_LIST">2. 组件清单</a>。</p>
+<h1 id="2-组件清单-component_list">2. 组件清单 {#COMPONENT_LIST}</h1>
+<p>实践项目中（计划）使用到了如下组件：</p>
+<div class="table-scroll" role="group" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: left">组件</th>
+<th style="text-align: left">角色</th>
+<th style="text-align: left">专题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left">Golang</td>
+<td style="text-align: left">应用程序</td>
+<td style="text-align: left"><a href="/2019/02/golang-note/">Golang Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">MySQL</td>
+<td style="text-align: left">数据库</td>
+<td style="text-align: left">Draft</td>
+</tr>
+<tr>
+<td style="text-align: left">Memcached</td>
+<td style="text-align: left">缓存</td>
+<td style="text-align: left"><a href="/2019/05/memcached-note/">Memcached Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">Docker</td>
+<td style="text-align: left">底层容器</td>
+<td style="text-align: left"><a href="/2019/01/docker-note/">Docker Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">Envoy</td>
+<td style="text-align: left">代理入口</td>
+<td style="text-align: left"><a href="/2019/05/envoy-note/">Envoy Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">gRPC</td>
+<td style="text-align: left">组件通讯</td>
+<td style="text-align: left"><a href="/2019/05/grpc-note/">gRPC Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">Kafka</td>
+<td style="text-align: left">消息队列</td>
+<td style="text-align: left"><a href="/2019/04/kafka-note/">Kafka Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">Prometheus</td>
+<td style="text-align: left">监控系统</td>
+<td style="text-align: left"><a href="/2019/04/prometheus-note/">Prometheus Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">Grafana</td>
+<td style="text-align: left">监控UI</td>
+<td style="text-align: left"><a href="/2019/04/grafana-note/">Grafana Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">Jaeger</td>
+<td style="text-align: left">链路追踪</td>
+<td style="text-align: left"><a href="/2019/04/jaeger-note/">Jaeger Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">Cassandra</td>
+<td style="text-align: left">数据库</td>
+<td style="text-align: left">Draft</td>
+</tr>
+<tr>
+<td style="text-align: left">Elasticsearch</td>
+<td style="text-align: left">聚合分析</td>
+<td style="text-align: left"><a href="/2019/04/elasticsearch-note/">Elasticsearch Notes</a></td>
+</tr>
+<tr>
+<td style="text-align: left">Kubernetes</td>
+<td style="text-align: left">容器管理</td>
+<td style="text-align: left">TODO</td>
+</tr>
+<tr>
+<td style="text-align: left">Istio</td>
+<td style="text-align: left">服务编排</td>
+<td style="text-align: left">TODO</td>
+</tr>
+<tr>
+<td style="text-align: left">Linux</td>
+<td style="text-align: left">操作系统</td>
+<td style="text-align: left">Draft</td>
+</tr>
+</tbody>
+</table></div>
+<p>201902之前，Golang、Docker、Kafka、Elasticsearch、Grafana、Prometheus、Jaeger于我的相关积累基本为0，基本上完全没直接接触过（实践），而到了6月底，我已经可以很熟练启动、使用这些组件，更重要的是完全理解它们的设计、架构，以及性能和部分调优手段。</p>
+<p>对于“程序”的理解，以及超快的学习速度和学习能力，才是程序员能够在软件行业一直活下去的关键，我一直如此深信。</p>
+<h1 id="3-架构">3. 架构</h1>
+<p>因为是一个实验性项目，应用程序的逻辑和架构做的非常简单。</p>
+<h2 id="31-组件列表">3.1 组件列表</h2>
+<ul>
+<li>Web：go语言编写的web服务器，整个集群的入口</li>
+<li>Service：go语言编写的gRPC服务器，web收到请求后不进行任何业务实际处理，直接通过gRPC发到Service，由Service处理完成后返回</li>
+<li>Consumer：go语言编写的Kafka消费者，处理部分Service安排到Kafka的异步任务</li>
+<li>Kafka：负责将部分Service的运算进行消息入队，并分发给Consumer处理（异步、解耦）</li>
+<li>MySQL：应用程序的存储服务</li>
+<li>Memcached：应用程序的缓存服务</li>
+<li>Filebeat：负责将Web、Service、Consumer产生的有用日志（过滤）上传到Elasticsearch集群</li>
+<li>Elasticsearch、Kibana：负责将Web、Service、Consumer产生的业务日志索引入库，以便后续查询</li>
+<li>Cassandra：Jaeger Tracing的存储服务</li>
+<li>Jaeger（Agent、Collector、Query）：负责接收Web、Service、Consumer发出的Span、Trace数据，入库以便后续查询</li>
+<li>*Exporter：负责将各组件的状态以HTTP的方式输出出来</li>
+<li>Prometheus：将 *Exporter 输出的数据采集，并录入到时序数据库中，以便后续查询</li>
+<li>Grafana：负责将各组件的观察需求固定化，对Prometheus时序数据库进行查询，绘制图表</li>
+</ul>
+<h2 id="311-部分未实践组件">3.1.1 部分未实践组件</h2>
+<p>部分列在<a href="#COMPONENT_LIST">2. 组件清单</a>中的组件实际上并未实际使用。因时间和精力的原因，只能割舍掉了。</p>
+<ul>
+<li>Envoy：整体业务过于简单，不存在在Web服务器之前架设Envoy的必要性；而内部架构也过于简单，不存在架设Envoy作为内部流量控制入口的必要性</li>
+<li>Kubernetes：实践复杂度过高，因精力原因放弃</li>
+<li>Istio：实践复杂度过高，因精力原因放弃</li>
+</ul>
+<h2 id="32-数据模型">3.2 数据模型</h2>
+<p>整个业务流程中只涉及到一个数据模型：</p>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.761lg.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame"><figcaption class="header"></figcaption><pre data-language="go"><code><div class="ec-line"><div class="code"><span style="--0:#F590B8;--1:#B8245F">type</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#5FD4B3;--1:#0B7568">Work</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#F590B8;--1:#B8245F">struct</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">{</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">Id            </span><span style="--0:#F590B8;--1:#B8245F">uint32</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">Viewed        </span><span style="--0:#F590B8;--1:#B8245F">uint32</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">AchievedCount </span><span style="--0:#F590B8;--1:#B8245F">uint32</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">Achievement   </span><span style="--0:#F590B8;--1:#B8245F">string</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">IsPlanned     </span><span style="--0:#F590B8;--1:#B8245F">bool</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">PlannedAt     </span><span style="--0:#5FD4B3;--1:#0B7568">time</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">Time</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">AchievedAt    </span><span style="--0:#5FD4B3;--1:#0B7568">time</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">Time</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">Created       </span><span style="--0:#5FD4B3;--1:#0B7568">time</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">Time</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E4E4E7;--1:#1F2937">  </span></span><span style="--0:#E4E4E7;--1:#1F2937">Updated       </span><span style="--0:#5FD4B3;--1:#0B7568">time</span><span style="--0:#A0A0AB;--1:#55606E">.</span><span style="--0:#5FD4B3;--1:#0B7568">Time</span></div></div><div class="ec-line"><div class="code"><span style="--0:#A0A0AB;--1:#55606E">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="type Work struct {  Id            uint32  Viewed        uint32  AchievedCount uint32  Achievement   string  IsPlanned     bool  PlannedAt     time.Time  AchievedAt    time.Time  Created       time.Time  Updated       time.Time}"><div></div></button></div></figure></div>
+<ul>
+<li>Id：自增长主键，每一条Work数据唯一</li>
+<li>Viewed：是一个累加的int型，每次<code>/viewed</code>API访问，该值+1</li>
+<li>AchievedCount：是一个累加的int型，每次完成<code>/plan</code>API的任务推送及Consumer的achievement更新之后，该值+1</li>
+<li>Achievement：该值由Service的<code>/plan</code>API推送任务到Kafka，然后由Consumer获取任务之后进行运算并更新</li>
+<li>IsPlanned：状态标识，当<code>/plan</code>API完成之后标记为true，当Consumer运算并更新完成后标记为false</li>
+<li>PlannedAt：时间</li>
+<li>AchievedAt：时间</li>
+<li>Created：时间</li>
+<li>Updated：时间</li>
+</ul>
+<h2 id="33-业务流程">3.3 业务流程</h2>
+<p><strong>Web服务器</strong></p>
+<p>应用程序的入口为go语言编写的web服务器（Web），提供5个API（所有的API都不要求提供WorkId，会在API内部自行随机一个WorkId进行处理，方便后续自动化测试）：</p>
+<ul>
+<li><code>/work</code>：获取Work数据，并返回</li>
+<li><code>/viewed</code>：获取Work数据，并返回Viewed值</li>
+<li><code>/achievement</code>：获取Work数据，并返回Achievement值</li>
+<li><code>/plan</code>：获取Work数据，并将任务安排到Kafka队列，更新IsPlanned以及PlannedAt字段的值</li>
+<li><code>/api</code>：根据设置好的概率（可配置）抽取上述4个接口中的一个进行执行，实际上的性能测试入口</li>
+</ul>
+<p><strong>Consumer消费者</strong></p>
+<p>Kafka的消费者为go语言编写的服务器，对消息进行处理：从Kafka中获取任务，根据Id获取Work数据，根据计算因子计算出Achievement字符串值，更新IsPlanned、AchievedAt、Achievement字段的值。</p>
+<h2 id="34-系统架构">3.4 系统架构</h2>
+<p><img src="/media/posts/2019/07/dist-system-practice/logic_flow.png" alt=""></p>
+<p><code>*Exporter</code>这部分比较简略，因为基本上每个组件都有自己的Exporter，要详实还原实际的架构这图就没法看了。因此就只简单列出了go app相关的几条线。</p>
+<h2 id="35-部署拓扑">3.5 部署拓扑</h2>
+<p><img src="/media/posts/2019/07/dist-system-practice/topology.png" alt=""></p>
+<p>因预算关系，Elasticsearch和Kafka集群的分布并不是特别理想，不过也只能这样了。此外，图中还少了一个<code>Client</code>节点，专门用来运行Vegeta压测客户端的，因比较简单这里就没有绘制上去。</p>
+<h1 id="4-测试">4. 测试</h1>
+<h2 id="41-测试目标-test_target">4.1 测试目标 {#TEST_TARGET}</h2>
+<p>制定测试目标一般需要以下步骤：</p>
+<ul>
+<li>固定拓扑架构：尽量按线上真实情景的拓扑架构进行测试，如果规模过大的话，可以按比缩小（虽然会失真）</li>
+<li>设定业务指标：同时在线100万、PV10亿等</li>
+<li>将业务指标转化为可测试的程序指标：QPS、DB Transaction/s</li>
+</ul>
+<p>这样就可以针对可测试的程序指标进行测试了。</p>
+<p>而更进一步的测试目标可以细分为两类：</p>
+<ul>
+<li>测试指标达标：当前系统可以负载起目标需求，在此基础上还可以找出系统的最高负载瓶颈点，并提出优化方案</li>
+<li>测试指标未达标：当前系统未可以负载起目标需求，需要找出系统的瓶颈，并提出优化方案；后续需要多轮测试以验证优化的执行情况</li>
+</ul>
+<p>就当前的项目来说，因为是纯粹的模拟测试项目，所以不存在真实的业务需求和业务指标，因此无法设定具体的程序指标，也就无从谈起是否达标的问题。只能说通过测试慢慢摸索当前架构的性能峰值，以及瓶颈点：</p>
+<blockquote>
+<p>在固定硬件规格、程序拓扑架构之后，逐步提升客户端的QPS，查看系统负载的上升情况，找出系统最高负载值，并找出系统整体的瓶颈点</p>
+</blockquote>
+<h2 id="42-测试硬件">4.2 测试硬件</h2>
+<p>这次的测试选用的是Linode的云服务器，在选择的时候首先考虑的当然是国内的服务商，但发现像我这样只需要短期使用资源的客户（几个小时到1天左右）国内的服务商的付费方式太糟糕了。一般来说国内的服务商都是按月付费，所谓的按时收费其单价换算下来要比按月付费高得多得多，因此实际上是不可用的。</p>
+<p>海外服务商一开始考虑使用Vultr，毕竟性价比是最高的，但后来发现Vultr对客户有非常严格的限制，如果需要租用大量机器或高性能机器的话，需要发Ticket进行人工审核。不出意外，我这样短期租用的客户被拒了。最后只能选用Linode，Linode在这方面倒是没有额外的限制，随开随用。</p>
+<p>实际使用的是Linode的16G机型：6 CPU、16G RAM、320G Storage。简单Benchmark结果如下：</p>
+<div class="expressive-code"><figure class="frame is-terminal"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">$</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">wget</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">-qO-</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">bench.sh</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">|</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#5FD4B3;--1:#0B7568">bash</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">----------------------------------------------------------------------</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">CPU</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">model</span><span style="--0:#E4E4E7;--1:#1F2937">            </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">AMD</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">EPYC</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">7601</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">32-Core</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Processor</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Number</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">of</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">cores</span><span style="--0:#E4E4E7;--1:#1F2937">      </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">6</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">CPU</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">frequency</span><span style="--0:#E4E4E7;--1:#1F2937">        </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">2199.996</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MHz</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Total</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">size</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">of</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Disk</span><span style="--0:#E4E4E7;--1:#1F2937">   </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">315.0</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">GB</span><span style="--0:#E4E4E7;--1:#1F2937"> (2.2 </span><span style="--0:#E4E4E7;--1:#1F2937">GB</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Used</span><span style="--0:#E4E4E7;--1:#1F2937">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Total</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">amount</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">of</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Mem</span><span style="--0:#E4E4E7;--1:#1F2937">  </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">16040</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MB</span><span style="--0:#E4E4E7;--1:#1F2937"> (120 </span><span style="--0:#E4E4E7;--1:#1F2937">MB</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Used</span><span style="--0:#E4E4E7;--1:#1F2937">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Total</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">amount</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">of</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Swap</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">511</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MB</span><span style="--0:#E4E4E7;--1:#1F2937"> (0 </span><span style="--0:#E4E4E7;--1:#1F2937">MB</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Used</span><span style="--0:#E4E4E7;--1:#1F2937">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">System</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">uptime</span><span style="--0:#E4E4E7;--1:#1F2937">        </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">0</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">days,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">0</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">hour</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">2</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">min</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Load</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">average</span><span style="--0:#E4E4E7;--1:#1F2937">         </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">0.29,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">0.22,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">0.09</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">OS</span><span style="--0:#E4E4E7;--1:#1F2937">                   </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Ubuntu</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">18.04.2</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">LTS</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Arch</span><span style="--0:#E4E4E7;--1:#1F2937">                 </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">x86_64</span><span style="--0:#E4E4E7;--1:#1F2937"> (64 </span><span style="--0:#E4E4E7;--1:#1F2937">Bit</span><span style="--0:#E4E4E7;--1:#1F2937">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Kernel</span><span style="--0:#E4E4E7;--1:#1F2937">               </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">4.15.0-50-generic</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">----------------------------------------------------------------------</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">I/O</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">speed</span><span style="--0:#A0A0AB;--1:#55606E">(</span><span style="--0:#5FD4B3;--1:#0B7568">1st</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">run</span><span style="--0:#A0A0AB;--1:#55606E">)</span><span style="--0:#E4E4E7;--1:#1F2937">   </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">892</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">I/O</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">speed</span><span style="--0:#A0A0AB;--1:#55606E">(</span><span style="--0:#5FD4B3;--1:#0B7568">2nd</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">run</span><span style="--0:#A0A0AB;--1:#55606E">)</span><span style="--0:#E4E4E7;--1:#1F2937">   </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">1.1</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">GB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">I/O</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">speed</span><span style="--0:#A0A0AB;--1:#55606E">(</span><span style="--0:#5FD4B3;--1:#0B7568">3rd</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">run</span><span style="--0:#A0A0AB;--1:#55606E">)</span><span style="--0:#E4E4E7;--1:#1F2937">   </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">1.0</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">GB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Average</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">I/O</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">speed</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#E4E4E7;--1:#1F2937">:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">1014.1</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">----------------------------------------------------------------------</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Node</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Name</span><span style="--0:#E4E4E7;--1:#1F2937">                       </span><span style="--0:#E4E4E7;--1:#1F2937">IPv4</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">address</span><span style="--0:#E4E4E7;--1:#1F2937">            </span><span style="--0:#E4E4E7;--1:#1F2937">Download</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Speed</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">CacheFly</span><span style="--0:#E4E4E7;--1:#1F2937">                        </span><span style="--0:#C9A4FF;--1:#6D3FB5">205.234.175.175</span><span style="--0:#E4E4E7;--1:#1F2937">         </span><span style="--0:#E4E4E7;--1:#1F2937">144MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Tokyo,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">JP</span><span style="--0:#E4E4E7;--1:#1F2937">               </span><span style="--0:#C9A4FF;--1:#6D3FB5">106.187.96.148</span><span style="--0:#E4E4E7;--1:#1F2937">          </span><span style="--0:#E4E4E7;--1:#1F2937">20.7MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Singapore,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">SG</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#C9A4FF;--1:#6D3FB5">139.162.23.4</span><span style="--0:#E4E4E7;--1:#1F2937">            </span><span style="--0:#E4E4E7;--1:#1F2937">6.48MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">London,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">UK</span><span style="--0:#E4E4E7;--1:#1F2937">              </span><span style="--0:#C9A4FF;--1:#6D3FB5">176.58.107.39</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">9.71MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Frankfurt,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">DE</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#C9A4FF;--1:#6D3FB5">139.162.130.8</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">15.4MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Fremont,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">CA</span><span style="--0:#E4E4E7;--1:#1F2937">             </span><span style="--0:#C9A4FF;--1:#6D3FB5">50.116.14.9</span><span style="--0:#E4E4E7;--1:#1F2937">             </span><span style="--0:#E4E4E7;--1:#1F2937">205MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Softlayer,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Dallas,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">TX</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#C9A4FF;--1:#6D3FB5">173.192.68.18</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">44.9MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Softlayer,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Seattle,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">WA</span><span style="--0:#E4E4E7;--1:#1F2937">          </span><span style="--0:#C9A4FF;--1:#6D3FB5">67.228.112.250</span><span style="--0:#E4E4E7;--1:#1F2937">          </span><span style="--0:#E4E4E7;--1:#1F2937">44.8MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Softlayer,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Frankfurt,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">DE</span><span style="--0:#E4E4E7;--1:#1F2937">        </span><span style="--0:#C9A4FF;--1:#6D3FB5">159.122.69.4</span><span style="--0:#E4E4E7;--1:#1F2937">            </span><span style="--0:#E4E4E7;--1:#1F2937">4.92MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Softlayer,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Singapore,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">SG</span><span style="--0:#E4E4E7;--1:#1F2937">        </span><span style="--0:#C9A4FF;--1:#6D3FB5">119.81.28.170</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">8.21MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Softlayer,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">HongKong,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">CN</span><span style="--0:#E4E4E7;--1:#1F2937">         </span><span style="--0:#C9A4FF;--1:#6D3FB5">119.81.130.170</span><span style="--0:#E4E4E7;--1:#1F2937">          </span><span style="--0:#E4E4E7;--1:#1F2937">10.4MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">----------------------------------------------------------------------</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Node</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Name</span><span style="--0:#E4E4E7;--1:#1F2937">                       </span><span style="--0:#E4E4E7;--1:#1F2937">IPv6</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">address</span><span style="--0:#E4E4E7;--1:#1F2937">            </span><span style="--0:#E4E4E7;--1:#1F2937">Download</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Speed</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Atlanta,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">GA</span><span style="--0:#E4E4E7;--1:#1F2937">             </span><span style="--0:#E4E4E7;--1:#1F2937">2600:3c02::4b</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">39.3MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Dallas,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">TX</span><span style="--0:#E4E4E7;--1:#1F2937">              </span><span style="--0:#E4E4E7;--1:#1F2937">2600:3c00::4b</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">28.9MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Newark,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">NJ</span><span style="--0:#E4E4E7;--1:#1F2937">              </span><span style="--0:#E4E4E7;--1:#1F2937">2600:3c03::4b</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">18.3MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Singapore,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">SG</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">2400:8901::4b</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">5.36MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Linode,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Tokyo,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">JP</span><span style="--0:#E4E4E7;--1:#1F2937">               </span><span style="--0:#E4E4E7;--1:#1F2937">2400:8900::4b</span><span style="--0:#E4E4E7;--1:#1F2937">           </span><span style="--0:#E4E4E7;--1:#1F2937">20.5MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Softlayer,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">San</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Jose,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">CA</span><span style="--0:#E4E4E7;--1:#1F2937">         </span><span style="--0:#E4E4E7;--1:#1F2937">2607:f0d0:2601:2a::4</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#E4E4E7;--1:#1F2937">95.4MB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">...</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">----------------------------------------------------------------------</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ wget -qO- bench.sh | bash----------------------------------------------------------------------CPU model            : AMD EPYC 7601 32-Core ProcessorNumber of cores      : 6CPU frequency        : 2199.996 MHzTotal size of Disk   : 315.0 GB (2.2 GB Used)Total amount of Mem  : 16040 MB (120 MB Used)Total amount of Swap : 511 MB (0 MB Used)System uptime        : 0 days, 0 hour 2 minLoad average         : 0.29, 0.22, 0.09OS                   : Ubuntu 18.04.2 LTSArch                 : x86_64 (64 Bit)Kernel               : 4.15.0-50-generic----------------------------------------------------------------------I/O speed(1st run)   : 892 MB/sI/O speed(2nd run)   : 1.1 GB/sI/O speed(3rd run)   : 1.0 GB/sAverage I/O speed    : 1014.1 MB/s----------------------------------------------------------------------Node Name                       IPv4 address            Download SpeedCacheFly                        205.234.175.175         144MB/sLinode, Tokyo, JP               106.187.96.148          20.7MB/sLinode, Singapore, SG           139.162.23.4            6.48MB/sLinode, London, UK              176.58.107.39           9.71MB/sLinode, Frankfurt, DE           139.162.130.8           15.4MB/sLinode, Fremont, CA             50.116.14.9             205MB/sSoftlayer, Dallas, TX           173.192.68.18           44.9MB/sSoftlayer, Seattle, WA          67.228.112.250          44.8MB/sSoftlayer, Frankfurt, DE        159.122.69.4            4.92MB/sSoftlayer, Singapore, SG        119.81.28.170           8.21MB/sSoftlayer, HongKong, CN         119.81.130.170          10.4MB/s----------------------------------------------------------------------Node Name                       IPv6 address            Download SpeedLinode, Atlanta, GA             2600:3c02::4b           39.3MB/sLinode, Dallas, TX              2600:3c00::4b           28.9MB/sLinode, Newark, NJ              2600:3c03::4b           18.3MB/sLinode, Singapore, SG           2400:8901::4b           5.36MB/sLinode, Tokyo, JP               2400:8900::4b           20.5MB/sSoftlayer, San Jose, CA         2607:f0d0:2601:2a::4    95.4MB/s...----------------------------------------------------------------------"><div></div></button></div></figure></div>
+<div class="expressive-code"><figure class="frame is-terminal"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">$</span><span style="--0:#E4E4E7;--1:#1F2937"> (curl </span><span style="--0:#C9A4FF;--1:#6D3FB5">-s</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">wget.racing/nench.sh</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">|</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#5FD4B3;--1:#0B7568">bash</span><span style="--0:#E4E4E7;--1:#1F2937">) </span><span style="--0:#A0A0AB;--1:#55606E">2&gt;&amp;1</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#A0A0AB;--1:#55606E">|</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#5FD4B3;--1:#0B7568">tee</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">nench.log</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">-------------------------------------------------</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">nench.sh</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">v2019.06.29</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">--</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">https://git.io/nench.sh</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">benchmark</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">timestamp:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#E4E4E7;--1:#1F2937">2019-07-12</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">05:48:17</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">UTC</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">-------------------------------------------------</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Processor:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#E4E4E7;--1:#1F2937">AMD</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">EPYC</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">7601</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">32-Core</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">Processor</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">CPU</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">cores:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#C9A4FF;--1:#6D3FB5">6</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Frequency:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#C9A4FF;--1:#6D3FB5">2199.996</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MHz</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">RAM:</span><span style="--0:#E4E4E7;--1:#1F2937">          </span><span style="--0:#E4E4E7;--1:#1F2937">15G</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Swap:</span><span style="--0:#E4E4E7;--1:#1F2937">         </span><span style="--0:#E4E4E7;--1:#1F2937">511M</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Kernel:</span><span style="--0:#E4E4E7;--1:#1F2937">       </span><span style="--0:#E4E4E7;--1:#1F2937">Linux</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">4.15.0-50-generic</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">x86_64</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Disks:</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">sda</span><span style="--0:#E4E4E7;--1:#1F2937">  </span><span style="--0:#E4E4E7;--1:#1F2937">319.5G</span><span style="--0:#E4E4E7;--1:#1F2937">  </span><span style="--0:#E4E4E7;--1:#1F2937">HDD</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">sdb</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#E4E4E7;--1:#1F2937">512M</span><span style="--0:#E4E4E7;--1:#1F2937">  </span><span style="--0:#E4E4E7;--1:#1F2937">HDD</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">CPU:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">SHA256-hashing</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">500</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MB</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">2.962</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">seconds</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">CPU:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">bzip2-compressing</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">500</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MB</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">6.310</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">seconds</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">CPU:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">AES-encrypting</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">500</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MB</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">1.362</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">seconds</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">ioping:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">seek</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">rate</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">min/avg/max/mdev</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">=</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">62.2</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">us</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">/</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">112.5</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">us</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">/</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">2.94</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">ms</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">/</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">75.5</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">us</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">ioping:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">sequential</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">read</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">speed</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">generated</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">16.5</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">k</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">requests</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">in</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">5.00</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">s,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">4.03</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">GiB,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">3.30</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">k</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">iops,</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#C9A4FF;--1:#6D3FB5">824.3</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MiB/s</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">dd:</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">sequential</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">write</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">speed</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">1st</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">run:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#C9A4FF;--1:#6D3FB5">855.45</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">2nd</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">run:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#C9A4FF;--1:#6D3FB5">1049.04</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">3rd</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">run:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#C9A4FF;--1:#6D3FB5">1049.04</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">average:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#C9A4FF;--1:#6D3FB5">984.51</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MiB/s</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">IPv4</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">speedtests</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">your</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">IPv4:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#E4E4E7;--1:#1F2937">173.255.252.xxxx</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Cachefly</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">CDN:</span><span style="--0:#E4E4E7;--1:#1F2937">         </span><span style="--0:#C9A4FF;--1:#6D3FB5">175.13</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Leaseweb</span><span style="--0:#E4E4E7;--1:#1F2937"> (NL):        13.85 MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Softlayer</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">DAL</span><span style="--0:#E4E4E7;--1:#1F2937"> (US):   38.74 MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Online.net</span><span style="--0:#E4E4E7;--1:#1F2937"> (FR):      11.06 MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">OVH</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">BHS</span><span style="--0:#E4E4E7;--1:#1F2937"> (CA):         16.75 MiB/s</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">IPv6</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">speedtests</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">your</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">IPv6:</span><span style="--0:#E4E4E7;--1:#1F2937">    </span><span style="--0:#E4E4E7;--1:#1F2937">2600:3c01::xxxx</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Leaseweb</span><span style="--0:#E4E4E7;--1:#1F2937"> (NL):        7.77 MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Softlayer</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">DAL</span><span style="--0:#E4E4E7;--1:#1F2937"> (US):   0.00 MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">Online.net</span><span style="--0:#E4E4E7;--1:#1F2937"> (FR):      8.44 MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">OVH</span><span style="--0:#E4E4E7;--1:#1F2937"> </span><span style="--0:#E4E4E7;--1:#1F2937">BHS</span><span style="--0:#E4E4E7;--1:#1F2937"> (CA):         17.60 MiB/s</span></div></div><div class="ec-line"><div class="code"><span style="--0:#5FD4B3;--1:#0B7568">-------------------------------------------------</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="$ (curl -s wget.racing/nench.sh | bash) 2>&amp;1 | tee nench.log-------------------------------------------------nench.sh v2019.06.29 -- https://git.io/nench.shbenchmark timestamp:    2019-07-12 05:48:17 UTC-------------------------------------------------Processor:    AMD EPYC 7601 32-Core ProcessorCPU cores:    6Frequency:    2199.996 MHzRAM:          15GSwap:         511MKernel:       Linux 4.15.0-50-generic x86_64Disks:sda  319.5G  HDDsdb    512M  HDDCPU: SHA256-hashing 500 MB2.962 secondsCPU: bzip2-compressing 500 MB6.310 secondsCPU: AES-encrypting 500 MB1.362 secondsioping: seek ratemin/avg/max/mdev = 62.2 us / 112.5 us / 2.94 ms / 75.5 usioping: sequential read speedgenerated 16.5 k requests in 5.00 s, 4.03 GiB, 3.30 k iops, 824.3 MiB/sdd: sequential write speed1st run:    855.45 MiB/s2nd run:    1049.04 MiB/s3rd run:    1049.04 MiB/saverage:    984.51 MiB/sIPv4 speedtestsyour IPv4:    173.255.252.xxxxCachefly CDN:         175.13 MiB/sLeaseweb (NL):        13.85 MiB/sSoftlayer DAL (US):   38.74 MiB/sOnline.net (FR):      11.06 MiB/sOVH BHS (CA):         16.75 MiB/sIPv6 speedtestsyour IPv6:    2600:3c01::xxxxLeaseweb (NL):        7.77 MiB/sSoftlayer DAL (US):   0.00 MiB/sOnline.net (FR):      8.44 MiB/sOVH BHS (CA):         17.60 MiB/s-------------------------------------------------"><div></div></button></div></figure></div>
+<p>我是很想把CPU上到至少8个核，但囿于预算，还是降了一档。</p>
+<h2 id="43-测试规划">4.3 测试规划</h2>
+<p>上面在<a href="#TEST_TARGET">4.1 测试目标</a>的时候提到了设定目标需要固定程序拓扑架构，但即便在程序架构固定的情况下，仍旧有大量细节（参数、配置）是可以微调变动的：</p>
+<ul>
+<li>客户端连接数量：最大连接数，越大的最大连接数意味着越高的并发请求可能，而提升并发意味着负载的显著上升</li>
+<li>客户端请求速率：同时到达服务器的请求数量，即并发请求数量，并发数量的上升最终体现在这个指标的提升上</li>
+<li>数据库表量级：不同数据量的数据库表，其性能也会显著不同，因此在测试的时候也可以变动下表数据量再进行测试</li>
+<li>数据库连接：少量的连接不足以处理请求，但过大的连接数也会显著降低性能，这方面也是一个测试点</li>
+<li>gRPC连接池容量：虽然gRPC的Go客户端对于并发的处理非常好，但连接池仍旧在某些情况下有其作用，如何找出合理的并发池容量也是可选的测试条目之一</li>
+<li>Kafka目标Topic的分片数量：提升分片数量会降低写入的性能，但更多的分片意味着更多的消费者，消息的处理速度会上升</li>
+<li>Elasticsearch集群的Node数量：提升节点会降低写入性能，但会提升查询性能</li>
+<li>JVM设置：各个用到JVM的软件一般都需要很精细地对JVM进行配置和调优，才能很好地发挥性能，而这方面的配置变化对测试的影响也很大</li>
+<li>消费者计算因子：随着因子数值的调大，计算量会显著上升，最终会体现在Consumer角色的负载上升，以及Kafka队列的堆积不能及时消费等</li>
+</ul>
+<p>测试的规划制定需要固定大部分的变量、配置，仅修改少部分，然后进行多次测试，横向比较性能的变化，就可以找出当前架构的最佳性能表现设置。</p>
+<h2 id="44-监控清单">4.4 监控清单</h2>
+<p>下面是一份当前程序架构中需要进行重点监控的程序指标清单。这部分太长了，我放到最后的<a href="#MONITORING_LIST">Appendix &gt; 监控清单</a>里，以便不影响下文的阅读。</p>
+<h2 id="45-部署工程">4.5 部署工程</h2>
+<p>部署工作：</p>
+<ul>
+<li>在Linode服务商这里申请开服务器</li>
+<li>因Linode不支持在开服务器的时候直接部署SSH Key，需要使用命令来部署：ssh-copy-id -i ~/.ssh/id_rsa.pub <a href="mailto:root@xxx.xxx.xxx.xxx">root@xxx.xxx.xxx.xxx</a></li>
+<li>使用<a href="#PRACTICE_CODE">1.1.1 实践代码</a>提到的线上部署脚本进行部署：
+<ul>
+<li>./cluster.sh --machine</li>
+<li>./cluster.sh --image</li>
+<li>./cluster.sh --deploy --machine-type=all</li>
+</ul>
+</li>
+<li>使用 ./cluster.sh --docker-ps --machine-type=all 来观察是否启动正常</li>
+<li>打开 MONITER_IP:9090 来查看是否所有的监控节点都正常在线</li>
+<li>打开 MONITER_IP:5601 来设置ES内的Index Pattern</li>
+<li>使用 curl -v http://WEB_IP:8000/work 等入口测试是否正常运行</li>
+</ul>
+<h2 id="46-测试执行--报告制作">4.6 测试执行 &amp; 报告制作</h2>
+<p>部署完成之后：</p>
+<ul>
+<li>记录测试开始时间</li>
+<li>修改cluster.sh内相关配置</li>
+<li>运行 ./cluster.sh --stress --machine-type=all 获得测试命令</li>
+<li>在Client Host上执行测试命令开始测试，并观察实时报表中的报错数及响应时长变化（如有大量错误和大量超时，需要中断测试，并查找原因）</li>
+<li>打开 MONITER_IP:9090 观察监控节点是否正常在线</li>
+<li>打开 MONITER_IP:3000 观察监控指标变化</li>
+<li>在测试完成前，使用pprof获取30秒间隔的两份堆内存dump（Web、Service、Consumer都需要）：
+<ul>
+<li>go tool pprof <a href="http://HOST:PORT/debug/pprof/heap">http://HOST:PORT/debug/pprof/heap</a>
+<ul>
+<li>Saved profile in /Users/XXX/pprof/pprof.web.alloc_objects.alloc_space.inuse_objects.inuse_space.001.pb.gz</li>
+</ul>
+</li>
+<li>go tool pprof -png /Users/XXX/pprof/pprof.web.alloc_objects.alloc_space.inuse_objects.inuse_space.001.pb.gz &gt; web_heap.png</li>
+</ul>
+</li>
+<li>在测试完成之前，使用pprof获取30秒的CPU dump（Web、Service、Consumer都需要）：
+<ul>
+<li>go tool pprof <a href="http://HOST:PORT/debug/pprof/profile?seconds=30">http://HOST:PORT/debug/pprof/profile?seconds=30</a>
+<ul>
+<li>Saved profile in /Users/XXX/pprof/pprof.web.samples.cpu.001.pb.gz</li>
+</ul>
+</li>
+<li>go tool pprof -png /Users/XXX/pprof/pprof.web.samples.cpu.001.pb.gz &gt; web_cpu.png</li>
+</ul>
+</li>
+</ul>
+<p>测试完成后：</p>
+<ul>
+<li>记录测试结束时间</li>
+<li>修改cluster.sh内相关配置</li>
+<li>使用 ./cluster.sh --report 导出测试结果数据</li>
+<li>手动获取Elasticsearch数据，并填入到报表模板中
+<ul>
+<li>获取时间段内所有Web请求数量，与客户端报表中数值进行比对是否匹配</li>
+<li>获取时间段内所有的Consumer请求数量，与Web请求中的 /plan 数量进行比对是否匹配</li>
+<li>获取时间段内所有Web请求API类型的配比，与配置项中的数值进行比对是否匹配</li>
+</ul>
+</li>
+<li>手动获取Jaeger数据，并填入到报表模板中
+<ul>
+<li>时间段内各Web API的耗时图表</li>
+</ul>
+</li>
+<li>将压测执行客户端的报表数据填入到报表模板中</li>
+<li>将之前导出的CPU和堆内存Profiling数据以图片形式导出，并填入到报表模板中</li>
+<li>修改导出的报表模板，添加测试实际配置数据，并编写结论板块内容</li>
+<li>将完工的所有内容提交到代码库中：
+<ul>
+<li>cluster/report/XXXXX/images</li>
+<li>cluster/report/XXXXX/report_XXXXX.md</li>
+<li>cluster/report/XXXXX/pprof/* 导出的CPU和堆内存dump</li>
+<li>cluster/output/*</li>
+</ul>
+</li>
+</ul>
+<h3 id="461-获取elasticsearchkibana数据">4.6.1 获取Elasticsearch（Kibana）数据</h3>
+<ul>
+<li>获取所有Web请求数：
+<ul>
+<li>打开Discover &gt; dist-web-web-7.0.0-*</li>
+<li>调整时间成绝对时间</li>
+<li>查看左上角的Hit数：1,552 hits</li>
+</ul>
+</li>
+<li>获取所有Consumer请求数：
+<ul>
+<li>打开Discover &gt; dist-consumer-consumer-7.0.0-*</li>
+<li>调整时间成绝对时间</li>
+<li>查看左上角的Hit数：81 hits</li>
+<li>比率验证：81 / 1552 = 5.21%；OK</li>
+</ul>
+</li>
+<li>获取API GetWork请求数：
+<ul>
+<li>打开Discover &gt; dist-web-web-7.0.0-*</li>
+<li>调整时间成绝对时间</li>
+<li>在Filter中输入：<code>api: apiGetWork</code></li>
+<li>查看左上角的Hit数：704 hits</li>
+<li>比率验证：704 / 1552 = 45.36%；OK</li>
+</ul>
+</li>
+<li>获取API UpdateViewed请求数：
+<ul>
+<li>打开Discover &gt; dist-web-web-7.0.0-*</li>
+<li>调整时间成绝对时间</li>
+<li>在Filter中输入：<code>api: apiUpdateViewed</code></li>
+<li>查看左上角的Hit数：364 hits</li>
+<li>比率验证：364 / 1552 = 23.45%；OK</li>
+</ul>
+</li>
+<li>获取API GetAchievement请求数：
+<ul>
+<li>打开Discover &gt; dist-web-web-7.0.0-*</li>
+<li>调整时间成绝对时间</li>
+<li>在Filter中输入：<code>api: apiGetAchievement</code></li>
+<li>查看左上角的Hit数：403 hits</li>
+<li>比率验证：403 / 1552 = 25.96%；OK</li>
+</ul>
+</li>
+<li>获取API PlanWork请求数：
+<ul>
+<li>打开Discover &gt; dist-web-web-7.0.0-*</li>
+<li>调整时间成绝对时间</li>
+<li>在Filter中输入：<code>api: apiPlanWork</code></li>
+<li>查看左上角的Hit数：81 hits</li>
+<li>数量验证：与Consumer计数匹配；OK</li>
+</ul>
+</li>
+</ul>
+<p>P.S 使用<code>level: error</code>过滤条件查找错误日志，如果是没有上传日志的service服务等，则需要：</p>
+<ul>
+<li>docker-machine ssh service</li>
+<li>docker logs --tail 1000 app_service | grep ERROR</li>
+</ul>
+<h3 id="462-获取jaeger数据">4.6.2 获取Jaeger数据</h3>
+<ul>
+<li>打开Jaeger Query</li>
+<li>将Lookback设置为：Custom Time Range</li>
+<li>设置Start Time和End Time</li>
+<li>设置Service为：app.web</li>
+<li>设置Operation为：
+<ul>
+<li>Web.HandleApi.apiGetWork</li>
+<li>Web.HandleApi.apiUpdateViewed</li>
+<li>Web.HandleApi.apiGetAchievement</li>
+<li>Web.HandleApi.apiPlanWork</li>
+</ul>
+</li>
+<li>设置Limit Results为最大值1500</li>
+<li>查看右上角的耗时分布图以及查询数</li>
+<li>选择几个耗时比较大的个例，点击观察原因</li>
+</ul>
+<h1 id="5-报告">5. 报告</h1>
+<p>经过实机测试，报告如下，有兴趣的可以打开看看：</p>
+<h2 id="51-第一次测试">5.1 第一次测试</h2>
+<p>1000qps测试发现瓶颈点（预设瓶颈，意料之中）Consumer CPU消耗过于剧烈。</p>
+<h2 id="52-第二次测试">5.2 第二次测试</h2>
+<p>解决Consumer的瓶颈问题，并对其进行验证。</p>
+<p>因预算和时间等原因，后续并没有展开更多的测试，仅两次，一次演示问题的发现，一次演示问题的解决和验证。</p>
+<h1 id="appendix">Appendix</h1>
+<h2 id="监控清单-monitoring_list">监控清单 {#MONITORING_LIST}</h2>
+<h3 id="host">Host</h3>
+<p>Dashboard uid: 9CWBz0bik</p>
+<p>Graph params:</p>
+<ul>
+<li>var-interval=5s 调整图表的采样间隔，最低5s</li>
+<li>var-env=All 固定值</li>
+<li>var-name=All 固定值</li>
+<li>var-node=192.168.3.111%3A9100 label_values(node_exporter_build_info,instance)</li>
+<li>var-maxmount= 固定值</li>
+<li>panelId=13 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/9CWBz0bik/nodes?orgId=1&amp;var-interval=5s&amp;var-env=All&amp;var-name=All&amp;var-node=192.168.3.111%3A9100&amp;var-maxmount=&amp;from=1562202150372&amp;to=1562205750372&amp;panelId=13&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>系统运行时间
+<ul>
+<li>panelId=15</li>
+</ul>
+</li>
+<li>CPU 核数
+<ul>
+<li>panelId=14</li>
+</ul>
+</li>
+<li>内存总量
+<ul>
+<li>panelId=75</li>
+</ul>
+</li>
+<li>CPU使用率（5m）
+<ul>
+<li>panelId=167</li>
+</ul>
+</li>
+<li>CPU iowait（5m）
+<ul>
+<li>panelId=20</li>
+</ul>
+</li>
+<li>内存使用率
+<ul>
+<li>panelId=172</li>
+</ul>
+</li>
+<li>当前打开的文件描述符
+<ul>
+<li>panelId=16</li>
+</ul>
+</li>
+<li>根分区使用率
+<ul>
+<li>panelId=166</li>
+</ul>
+</li>
+<li>系统平均负载
+<ul>
+<li>panelId=13</li>
+</ul>
+</li>
+<li>磁盘总空间
+<ul>
+<li>panelId=171</li>
+</ul>
+</li>
+<li>各分区可用空间
+<ul>
+<li>panelId=164</li>
+</ul>
+</li>
+<li>CPU使用率、磁盘每秒的I/O操作耗费时间（%）
+<ul>
+<li>panelId=7</li>
+</ul>
+</li>
+<li>内存信息
+<ul>
+<li>panelId=156</li>
+</ul>
+</li>
+<li>磁盘读写速率（IOPS）
+<ul>
+<li>panelId=161</li>
+</ul>
+</li>
+<li>磁盘读写容量大小
+<ul>
+<li>panelId=168</li>
+</ul>
+</li>
+<li>磁盘IO读写时间
+<ul>
+<li>panelId=160</li>
+</ul>
+</li>
+<li>网络流量
+<ul>
+<li>panelId=157</li>
+</ul>
+</li>
+<li>TCP 连接情况
+<ul>
+<li>panelId=158</li>
+</ul>
+</li>
+</ul>
+<h3 id="container">Container</h3>
+<p>Dashboard uid: PV1XyHnWz</p>
+<p>Graph params:</p>
+<ul>
+<li>refresh=30s 不生效，但建议保留</li>
+<li>var-containergroup=All 固定值</li>
+<li>var-interval=30s 调整图表的采样间隔，最低30s</li>
+<li>var-server=192.168.3.111 label_values(node_boot_time_seconds, instance) /([^:]+):.*/ 去掉了instance的port</li>
+<li>var-name=prometheus 容器名</li>
+<li>panelId=8 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/PV1XyHnWz/docker-and-system-monitoring?orgId=1&amp;from=1562200204905&amp;to=1562203804906&amp;refresh=30s&amp;var-containergroup=All&amp;var-interval=30s&amp;var-server=192.168.3.111&amp;var-name=prometheus&amp;panelId=8&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Received Network Traffic per Container
+<ul>
+<li>容器收到的网络流量</li>
+<li>panelId=8</li>
+</ul>
+</li>
+<li>Sent Network Traffic per Container
+<ul>
+<li>容器发送的网络流量</li>
+<li>panelId=9</li>
+</ul>
+</li>
+<li>CPU Usage per Container
+<ul>
+<li>容器消耗的CPU</li>
+<li>panelId=1</li>
+</ul>
+</li>
+<li>Memory Usage per Container
+<ul>
+<li>容器消耗的内存</li>
+<li>panelId=10</li>
+</ul>
+</li>
+<li>Memory Swap per Container
+<ul>
+<li>容器的交换内存</li>
+<li>panelId=34</li>
+</ul>
+</li>
+</ul>
+<h3 id="memcached">Memcached</h3>
+<p>Dashboard uid: NgzwcO7Zz</p>
+<p>Graph params:</p>
+<ul>
+<li>var-node=memcached-exporter%3A9150 label_values(memcached_up, instance)</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/NgzwcO7Zz/prometheus-memcached?orgId=1&amp;from=1562203120775&amp;to=1562206720775&amp;var-node=memcached-exporter%3A9150&amp;panelId=1&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>% Hit ratio
+<ul>
+<li>命中率</li>
+<li>panelId=1</li>
+</ul>
+</li>
+<li>Connections
+<ul>
+<li>连接数</li>
+<li>panelId=4</li>
+</ul>
+</li>
+<li>Get / Set ratio
+<ul>
+<li>Get Set比率</li>
+<li>panelId=3</li>
+</ul>
+</li>
+<li>Commands
+<ul>
+<li>按种类显示命令执行的数量</li>
+<li>panelId=2</li>
+</ul>
+</li>
+<li>evicts / reclaims
+<ul>
+<li>Key驱逐数量</li>
+<li>panelId=8</li>
+</ul>
+</li>
+<li>Read / written bytes
+<ul>
+<li>网络流量</li>
+<li>panelId=6</li>
+</ul>
+</li>
+<li>Total memory usage
+<ul>
+<li>内存使用率</li>
+<li>panelId=7</li>
+</ul>
+</li>
+<li>Items in cache
+<ul>
+<li>内存中Key数量</li>
+<li>panelId=5</li>
+</ul>
+</li>
+</ul>
+<h3 id="mysql">MySQL</h3>
+<p>Dashboard uid: MQWgroiiz</p>
+<p>Graph params:</p>
+<ul>
+<li>var-interval=1m 调整图表的采样间隔，最低1s</li>
+<li>var-host=mysqld-exporter%3A9104 label_values(mysql_up, instance)</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/MQWgroiiz/mysql-overview?orgId=1&amp;from=1562165395404&amp;to=1562208595404&amp;var-interval=1m&amp;var-host=mysqld-exporter%3A9104&amp;panelId=92&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>MySQL Connections
+<ul>
+<li>连接状态</li>
+<li>panelId=92</li>
+</ul>
+</li>
+<li>MySQL Aborted Connections
+<ul>
+<li>退出的连接统计</li>
+<li>panelId=47</li>
+</ul>
+</li>
+<li>MySQL Client Thread Activity
+<ul>
+<li>线程活动状态</li>
+<li>panelId=10</li>
+</ul>
+</li>
+<li>MySQL Thread Cache
+<ul>
+<li>线程池状态</li>
+<li>panelId=11</li>
+</ul>
+</li>
+<li>MySQL Questions
+<ul>
+<li>查询数量</li>
+<li>panelId=53</li>
+</ul>
+</li>
+<li>MySQL Slow Queries
+<ul>
+<li>慢查询数量</li>
+<li>panelId=48</li>
+</ul>
+</li>
+<li>MySQL Table Locks
+<ul>
+<li>表锁状态</li>
+<li>panelId=32</li>
+</ul>
+</li>
+<li>MySQL Network Traffic
+<ul>
+<li>网络流量统计</li>
+<li>panelId=9</li>
+</ul>
+</li>
+<li>MySQL Network Usage Hourly
+<ul>
+<li>网络流量统计/小时</li>
+<li>panelId=381</li>
+</ul>
+</li>
+<li>MySQL Internal Memory Overview
+<ul>
+<li>内部内存使用状态</li>
+<li>panelId=50</li>
+</ul>
+</li>
+<li>Top Command Counters
+<ul>
+<li>执行命令按种类分类数量</li>
+<li>panelId=14</li>
+</ul>
+</li>
+<li>Top Command Counters Hourly
+<ul>
+<li>命令数量/小时</li>
+<li>panelId=39</li>
+</ul>
+</li>
+<li>MySQL Query Cache Memory
+<ul>
+<li>缓存使用量</li>
+<li>panelId=46</li>
+</ul>
+</li>
+<li>MySQL Query Cache Activity
+<ul>
+<li>缓存命中状态</li>
+<li>panelId=45</li>
+</ul>
+</li>
+<li>MySQL File Openings
+<ul>
+<li>实时打开的文件数量</li>
+<li>panelId=43</li>
+</ul>
+</li>
+<li>MySQL Open Files
+<ul>
+<li>打开文件统计</li>
+<li>panelId=41</li>
+</ul>
+</li>
+</ul>
+<h3 id="prometheus">Prometheus</h3>
+<p>Dashboard uid: 54e7hO7Wk</p>
+<p>Graph params:</p>
+<ul>
+<li>var-job=prometheus 固定值</li>
+<li>var-instance=prometheus 固定值</li>
+<li>var-interval=1h 调整图表的采样间隔，最低1h</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/54e7hO7Wk/prometheus-2-0-overview?orgId=1&amp;panelId=33&amp;var-job=prometheus&amp;var-instance=prometheus%3A9090&amp;var-interval=1h&amp;from=1562307966107&amp;to=1562311566107&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Series Count
+<ul>
+<li>时序数量</li>
+<li>panelId=3</li>
+</ul>
+</li>
+<li>Failures and Errors
+<ul>
+<li>采样出错</li>
+<li>panelId=33</li>
+</ul>
+</li>
+<li>Appended Samples per Second
+<ul>
+<li>每秒采样数量</li>
+<li>panelId=4</li>
+</ul>
+</li>
+<li>Scrape Duration
+<ul>
+<li>采样耗时</li>
+<li>panelId=29</li>
+<li>该图表按instance进行显示，因此如果需要查询某个特定服务的采样抓取耗时，需要调整该参数，不能固定使用prometheus</li>
+</ul>
+</li>
+<li>Prometheus Engine Query Duration Seconds
+<ul>
+<li>查询耗时情况</li>
+<li>panelId=15</li>
+</ul>
+</li>
+</ul>
+<h3 id="kafka-jmx">Kafka JMX</h3>
+<p>Dashboard uid: chanjarster-jvm-dashboard</p>
+<p>Graph params:</p>
+<ul>
+<li>var-datasource=Prometheus 固定值</li>
+<li>var-job=kafka 固定值</li>
+<li>var-instance=kafka_1%3A7071 label_values(jvm_info{job=“$job”},instance)</li>
+<li>var-mempool=All 固定值</li>
+<li>var-memarea=All 固定值</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/chanjarster-jvm-dashboard/kafka-jmx-dashboard?orgId=1&amp;panelId=29&amp;from=1562309167160&amp;to=1562312767160&amp;var-datasource=Prometheus&amp;var-job=kafka&amp;var-instance=kafka_1%3A7071&amp;var-mempool=All&amp;var-memarea=All&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Open file descriptors
+<ul>
+<li>文件打开情况</li>
+<li>panelId=38</li>
+</ul>
+</li>
+<li>CPU load
+<ul>
+<li>CPU使用情况，含JVM的统计区分</li>
+<li>panelId=29</li>
+</ul>
+</li>
+<li>Memory area [heap]
+<ul>
+<li>堆内存使用情况</li>
+<li>panelId=8</li>
+</ul>
+</li>
+<li>Memory area [nonheap]
+<ul>
+<li>堆外内存使用情况</li>
+<li>panelId=45</li>
+</ul>
+</li>
+<li>GC count increase
+<ul>
+<li>GC数量</li>
+<li>panelId=6</li>
+</ul>
+</li>
+<li>GC time
+<ul>
+<li>GC耗时</li>
+<li>panelId=5</li>
+</ul>
+</li>
+<li>Threads used
+<ul>
+<li>线程数量</li>
+<li>panelId=3</li>
+</ul>
+</li>
+<li>Physical memory
+<ul>
+<li>物理内存情况</li>
+<li>panelId=44</li>
+</ul>
+</li>
+</ul>
+<h3 id="kafka-exporter">Kafka Exporter</h3>
+<p>Dashboard uid: jwPKIsniz</p>
+<p>Graph params:</p>
+<ul>
+<li>var-job=kafka-exporter 固定值</li>
+<li>var-instance=kafka_exporter%3A9308 label_values(kafka_consumergroup_current_offset{job=~“$job”}, instance)</li>
+<li>var-topic=All 固定值，可调整</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/jwPKIsniz/kafka-exporter-overview?orgId=1&amp;panelId=14&amp;from=1562309984557&amp;to=1562313584557&amp;var-job=kafka-exporter&amp;var-instance=kafka_exporter%3A9308&amp;var-topic=All&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Message in per second
+<ul>
+<li>每秒消息数量</li>
+<li>panelId=14</li>
+</ul>
+</li>
+<li>Lag by Consumer Group
+<ul>
+<li>消费组延迟</li>
+<li>panelId=12</li>
+</ul>
+</li>
+<li>Message in per minute
+<ul>
+<li>每分钟消息数量</li>
+<li>panelId=16</li>
+</ul>
+</li>
+<li>Message consume per minute
+<ul>
+<li>每分钟消息消费</li>
+<li>panelId=18</li>
+</ul>
+</li>
+</ul>
+<h3 id="jaeger-agent">Jaeger Agent</h3>
+<p>Dashboard uid: Z8ieXpnWk</p>
+<p>Graph params:</p>
+<ul>
+<li>var-node=jagent_web%3A5778 label_values(jaeger_agent_thrift_udp_server_queue_size, instance)</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/Z8ieXpnWk/jaeger-agent?tab=advanced&amp;orgId=1&amp;panelId=6&amp;from=1562311474404&amp;to=1562315074404&amp;var-node=jagent_web%3A5778&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Reporter batches submitted
+<ul>
+<li>Reporter批量提交数（提交至collector）</li>
+<li>panelId=6</li>
+</ul>
+</li>
+<li>Reporter batches failures
+<ul>
+<li>Reporter批量提交失败数</li>
+<li>panelId=8</li>
+</ul>
+</li>
+<li>Reporter spans submitted
+<ul>
+<li>Reporter span提交数量</li>
+<li>panelId=10</li>
+</ul>
+</li>
+<li>Reporter spans failures
+<ul>
+<li>Reporter span提交失败数</li>
+<li>panelId=12</li>
+</ul>
+</li>
+<li>Queue size
+<ul>
+<li>Receiver等待队列（从app过来）</li>
+<li>panelId=24</li>
+</ul>
+</li>
+<li>Read errors
+<ul>
+<li>ReceiverUDP读取错误数</li>
+<li>panelId=26</li>
+</ul>
+</li>
+<li>Packets processed
+<ul>
+<li>Receiver处理的包数量</li>
+<li>panelId=20</li>
+</ul>
+</li>
+<li>Packets dropped
+<ul>
+<li>Receiver丢弃的包数量</li>
+<li>panelId=22</li>
+</ul>
+</li>
+</ul>
+<h3 id="jaeger-collector">Jaeger Collector</h3>
+<p>Dashboard uid: mb6-JR5iz</p>
+<p>Graph params:</p>
+<ul>
+<li>var-node=jcollector_1%3A14268 label_values(jaeger_collector_queue_length, instance)</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/mb6-JR5iz/jaeger-collector?orgId=1&amp;var-node=jcollector_1%3A14268&amp;from=1562312765270&amp;to=1562316365270&amp;panelId=20&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Traces received
+<ul>
+<li>收到的trace数量</li>
+<li>panelId=20</li>
+</ul>
+</li>
+<li>Traces rejected
+<ul>
+<li>拒绝的trace数量</li>
+<li>panelId=22</li>
+</ul>
+</li>
+<li>Spans received
+<ul>
+<li>收到的span数量</li>
+<li>panelId=18</li>
+</ul>
+</li>
+<li>Spans dropped
+<ul>
+<li>丢弃的span数量</li>
+<li>panelId=4</li>
+</ul>
+</li>
+<li>Spans rejected
+<ul>
+<li>拒绝的span数量</li>
+<li>panelId=24</li>
+</ul>
+</li>
+<li>Queue length
+<ul>
+<li>队列长度</li>
+<li>panelId=2</li>
+</ul>
+</li>
+<li>Span queue latency - 95 percentile
+<ul>
+<li>span处理时长 95%</li>
+<li>panelId=10</li>
+</ul>
+</li>
+<li>Save latency - 95 percentile
+<ul>
+<li>数据库存储时长 95%</li>
+<li>panelId=26</li>
+</ul>
+</li>
+<li>Cassandra attempts
+<ul>
+<li>cassandra数据库请求数量</li>
+<li>panelId=16</li>
+</ul>
+</li>
+<li>Cassandra errors
+<ul>
+<li>cassandra数据库报错</li>
+<li>panelId=12</li>
+</ul>
+</li>
+</ul>
+<h3 id="filebeat">Filebeat</h3>
+<p>Dashboard uid: oF_Qr14Zz</p>
+<p>Graph params:</p>
+<ul>
+<li>var-node=filebeat_exporter%3A9479 label_values(filebeat_uptime_seconds, instance)</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/oF_Qr14Zz/filebeat?orgId=1&amp;from=1562313566558&amp;to=1562317166558&amp;var-node=filebeat_exporter%3A9479&amp;panelId=2&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Harvester
+<ul>
+<li>追踪文件的状态</li>
+<li>panelId=2</li>
+</ul>
+</li>
+<li>IO errors
+<ul>
+<li>IO错误</li>
+<li>panelId=8</li>
+</ul>
+</li>
+<li>Filebeat events
+<ul>
+<li>filebeat事件</li>
+<li>panelId=4</li>
+</ul>
+</li>
+<li>Output events
+<ul>
+<li>输出事件</li>
+<li>panelId=6</li>
+</ul>
+</li>
+<li>Pipeline events
+<ul>
+<li>管线事件</li>
+<li>panelId=10</li>
+</ul>
+</li>
+<li>Pipeline queue
+<ul>
+<li>管线队列</li>
+<li>panelId=12</li>
+</ul>
+</li>
+</ul>
+<h3 id="elasticsearch">Elasticsearch</h3>
+<p>Dashboard uid: FNysokSWk</p>
+<p>Graph params:</p>
+<ul>
+<li>var-interval=5m 调整图表的采样间隔，最低5m</li>
+<li>var-cluster=es_cluster 固定值</li>
+<li>var-name=es_1 label_values(elasticsearch_indices_docs{cluster=“$cluster”, name!=“”},name)</li>
+<li>var-instance=es_exporter%3A9114 固定值</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/FNysokSWk/elasticsearch?orgId=1&amp;from=1562315066925&amp;to=1562318666925&amp;var-interval=5m&amp;var-cluster=docker-cluster&amp;var-name=es_1&amp;var-instance=es_exporter%3A9114&amp;panelId=50&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Pending tasks
+<ul>
+<li>集群未完成工作数</li>
+<li>panelId=16</li>
+</ul>
+</li>
+<li>Load average
+<ul>
+<li>节点负载</li>
+<li>panelId=30</li>
+</ul>
+</li>
+<li>CPU usage
+<ul>
+<li>节点CPU使用</li>
+<li>panelId=88</li>
+</ul>
+</li>
+<li>JVM memory usage
+<ul>
+<li>节点内存使用</li>
+<li>panelId=31</li>
+</ul>
+</li>
+<li>GC count
+<ul>
+<li>GC次数</li>
+<li>panelId=7</li>
+</ul>
+</li>
+<li>GC time
+<ul>
+<li>GC耗时</li>
+<li>panelId=27</li>
+</ul>
+</li>
+<li>Total translog operations
+<ul>
+<li>持久化操作数</li>
+<li>panelId=77</li>
+</ul>
+</li>
+<li>Total translog size in bytes
+<ul>
+<li>持久化容量</li>
+<li>panelId=78</li>
+</ul>
+</li>
+<li>Tripped for breakers
+<ul>
+<li>断路器触发次数</li>
+<li>panelId=79</li>
+</ul>
+</li>
+<li>Estimated size in bytes of breaker
+<ul>
+<li>断路器触发限制</li>
+<li>panelId=80</li>
+</ul>
+</li>
+<li>Disk usage
+<ul>
+<li>磁盘用量</li>
+<li>panelId=32</li>
+</ul>
+</li>
+<li>Network usage
+<ul>
+<li>网络用量</li>
+<li>panelId=47</li>
+</ul>
+</li>
+<li>Documents count on node
+<ul>
+<li>文档数量</li>
+<li>panelId=1</li>
+</ul>
+</li>
+<li>Documents indexed rate
+<ul>
+<li>文档索引数</li>
+<li>panelId=24</li>
+</ul>
+</li>
+<li>Documents merged rate
+<ul>
+<li>文档合并率</li>
+<li>panelId=26</li>
+</ul>
+</li>
+<li>Documents merged bytes
+<ul>
+<li>文档合并量</li>
+<li>panelId=52</li>
+</ul>
+</li>
+<li>Query time
+<ul>
+<li>查询耗时</li>
+<li>panelId=33</li>
+</ul>
+</li>
+<li>Indexing time
+<ul>
+<li>索引耗时</li>
+<li>panelId=5</li>
+</ul>
+</li>
+<li>Merging time
+<ul>
+<li>合并耗时</li>
+<li>panelId=3</li>
+</ul>
+</li>
+<li>Total Operations rate
+<ul>
+<li>所有操作速率</li>
+<li>panelId=48</li>
+</ul>
+</li>
+<li>Total Operations time
+<ul>
+<li>所有操作耗时</li>
+<li>panelId=49</li>
+</ul>
+</li>
+</ul>
+<h3 id="golang">Golang</h3>
+<p>Dashboard uid: ypFZFgvmz</p>
+<p>Graph params:</p>
+<ul>
+<li>var-job=go-apps 固定值</li>
+<li>var-interval=1m 调整图表的采样间隔，最低1m</li>
+<li>var-node=192.168.3.111%3A8000 label_values(go_memstats_alloc_bytes, instance)</li>
+<li>panelId=1 根据图表，编号各自不同</li>
+<li>width=1000&amp;height=500 图表大小</li>
+<li>tz=Asia%2FShanghai 用户时区</li>
+</ul>
+<p>Sample graph link: <a href="http://127.0.0.1:3000/render/d-solo/ypFZFgvmz/go-processes?orgId=1&amp;from=1562314327587&amp;to=1562317927587&amp;var-job=go-apps&amp;var-interval=1m&amp;var-node=192.168.3.111%3A8000&amp;panelId=1&amp;width=1000&amp;height=500&amp;tz=Asia%2FShanghai" rel="noreferrer noopener" target="_blank">link</a></p>
+<p>Monitoring items:</p>
+<ul>
+<li>Heap memory
+<ul>
+<li>堆内存用量</li>
+<li>panelId=1</li>
+</ul>
+</li>
+<li>Heap memory trends
+<ul>
+<li>堆内存申请和释放情况</li>
+<li>panelId=4</li>
+</ul>
+</li>
+<li>Heap objects
+<ul>
+<li>堆内存对象数量</li>
+<li>panelId=2</li>
+</ul>
+</li>
+<li>Heap system alloc
+<ul>
+<li>堆内存向系统申请和释放情况</li>
+<li>panelId=5</li>
+</ul>
+</li>
+<li>GC rate
+<ul>
+<li>GC频次</li>
+<li>panelId=3</li>
+</ul>
+</li>
+<li>Next gc target
+<ul>
+<li>下次GC触发容量</li>
+<li>panelId=6</li>
+</ul>
+</li>
+<li>GC duration quantiles
+<ul>
+<li>GC耗时情况，分25% 50% 90%三段</li>
+<li>panelId=8</li>
+</ul>
+</li>
+<li>Goroutines count
+<ul>
+<li>goroutine数量</li>
+<li>panelId=7</li>
+</ul>
+</li>
+<li>Threads count
+<ul>
+<li>线程数量</li>
+<li>panelId=10</li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p>EOF</p>
+</blockquote>
+   <div class="not-prose mt-12 flex items-center gap-4 rounded-xl border border-rule bg-surface p-5 font-sans text-sm" data-pagefind-ignore> <img src="/photo.jpg" alt="Jonathan Dai" width="48" height="48" class="h-12 w-12 shrink-0 rounded-full border border-rule object-cover" loading="lazy"> <p class="text-muted"> Some tech &amp; personal blog posts ·
+<a href="https://github.com/agreatfool" target="_blank" rel="noreferrer noopener" class="font-medium text-heading underline-offset-4 hover:text-accent hover:underline"> <strong>Jonathan Dai</strong> on GitHub
+</a> </p> </div> <nav aria-label="More posts" class="not-prose mt-16 flex flex-wrap gap-4"> <a href="/posts/2019/05/memcached-note/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent"> <span class="text-xs font-semibold tracking-wider text-muted uppercase"> <span aria-hidden="true">←</span> Previous
+</span> <span class="font-semibold text-heading group-hover:text-accent">Memcached Notes</span> </a> <a href="/posts/2019/09/virtualbox-tor/" class="group flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-xl border border-rule px-5 py-4 transition-colors hover:border-accent items-end text-right"> <span class="text-xs font-semibold tracking-wider text-muted uppercase">
+Next <span aria-hidden="true">→</span> </span> <span class="font-semibold text-heading group-hover:text-accent">在VirtualBox中安装Tor</span> </a> </nav> </div> </article> <aside class="hidden lg:block xl:col-start-3 xl:w-44 2xl:w-52"> <div data-toc-scroll class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-2"> <p class="mb-3 text-sm font-semibold">On this page</p> <nav aria-label="On this page" data-toc class="not-prose text-sm"> <ul class="space-y-1.5"> <li> <a href="#11-相关资源清单" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1 相关资源清单 </a> </li><li class="pl-4"> <a href="#111-实践代码-practice_code" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1.1 实践代码 {#PRACTICE_CODE} </a> </li><li class="pl-4"> <a href="#112-组件实验代码" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1.2 组件实验代码 </a> </li><li class="pl-4"> <a href="#113-go语言实验代码" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1.3 go语言实验代码 </a> </li><li class="pl-4"> <a href="#114-组件专题" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 1.1.4 组件专题 </a> </li><li> <a href="#31-组件列表" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1 组件列表 </a> </li><li> <a href="#311-部分未实践组件" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.1.1 部分未实践组件 </a> </li><li> <a href="#32-数据模型" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.2 数据模型 </a> </li><li> <a href="#33-业务流程" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.3 业务流程 </a> </li><li> <a href="#34-系统架构" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.4 系统架构 </a> </li><li> <a href="#35-部署拓扑" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 3.5 部署拓扑 </a> </li><li> <a href="#41-测试目标-test_target" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.1 测试目标 {#TEST_TARGET} </a> </li><li> <a href="#42-测试硬件" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.2 测试硬件 </a> </li><li> <a href="#43-测试规划" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.3 测试规划 </a> </li><li> <a href="#44-监控清单" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.4 监控清单 </a> </li><li> <a href="#45-部署工程" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.5 部署工程 </a> </li><li> <a href="#46-测试执行--报告制作" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.6 测试执行 &amp; 报告制作 </a> </li><li class="pl-4"> <a href="#461-获取elasticsearchkibana数据" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.6.1 获取Elasticsearch（Kibana）数据 </a> </li><li class="pl-4"> <a href="#462-获取jaeger数据" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 4.6.2 获取Jaeger数据 </a> </li><li> <a href="#51-第一次测试" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.1 第一次测试 </a> </li><li> <a href="#52-第二次测试" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 5.2 第二次测试 </a> </li><li> <a href="#监控清单-monitoring_list" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> 监控清单 {#MONITORING_LIST} </a> </li><li class="pl-4"> <a href="#host" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Host </a> </li><li class="pl-4"> <a href="#container" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Container </a> </li><li class="pl-4"> <a href="#memcached" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Memcached </a> </li><li class="pl-4"> <a href="#mysql" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> MySQL </a> </li><li class="pl-4"> <a href="#prometheus" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Prometheus </a> </li><li class="pl-4"> <a href="#kafka-jmx" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Kafka JMX </a> </li><li class="pl-4"> <a href="#kafka-exporter" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Kafka Exporter </a> </li><li class="pl-4"> <a href="#jaeger-agent" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Jaeger Agent </a> </li><li class="pl-4"> <a href="#jaeger-collector" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Jaeger Collector </a> </li><li class="pl-4"> <a href="#filebeat" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Filebeat </a> </li><li class="pl-4"> <a href="#elasticsearch" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Elasticsearch </a> </li><li class="pl-4"> <a href="#golang" class="block text-muted hover:text-accent hover:underline aria-[current]:font-semibold aria-[current]:text-accent"> Golang </a> </li> </ul> </nav> </div> </aside> </div>  </main> <footer class="mt-16 border-t border-rule pt-10 pb-20 text-sm text-muted sm:pb-12"> <div class="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-16"> <div> <a href="/" class="text-xl text-heading"><span class="site-logo" data-astro-cid-eotpjdhx> <span aria-hidden="true" class="logo-mark" data-astro-cid-eotpjdhx> <svg viewBox="0 0 28 28" focusable="false" data-astro-cid-eotpjdhx> <line x1="6" y1="6" x2="22" y2="22" class="s-pink" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <line x1="22" y1="6" x2="6" y2="22" class="s-green" stroke-width="2.5" stroke-linecap="round" data-astro-cid-eotpjdhx></line> <circle cx="6" cy="6" r="3.2" class="f-amber" data-astro-cid-eotpjdhx></circle> <circle cx="22" cy="6" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <circle cx="6" cy="22" r="3.2" class="f-green" data-astro-cid-eotpjdhx></circle> <rect x="19" y="19" width="6" height="6" rx="1.2" class="f-pink" data-astro-cid-eotpjdhx></rect> </svg> </span> <span class="logo-text" data-astro-cid-eotpjdhx>Xenojoshua</span> </span></a> <p class="mt-3 text-body">Some tech &amp; personal blog posts</p> <p class="mt-1.5 text-xs text-muted">
+© 2027 Jonathan Dai. Built with
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://astro.build" target="_blank" rel="noreferrer noopener">Astro</a> &amp;
+<a class="underline decoration-muted/40 underline-offset-4 hover:text-accent hover:decoration-accent" href="https://mermaid.js.org" target="_blank" rel="noreferrer noopener">Mermaid</a>.
+</p> </div> <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-8 sm:gap-x-16"> <div> <p id="footer-0" class="font-semibold text-heading"> Blog </p> <ul aria-labelledby="footer-0" class="mt-3 space-y-2.5"> <li> <a href="/blog/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> All posts </a> </li><li> <a href="/categories/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Categories </a> </li><li> <a href="/blog/tags/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> Tags </a> </li><li> <a href="/rss.xml" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> RSS feed </a> </li> </ul> </div><div> <p id="footer-1" class="font-semibold text-heading"> Links </p> <ul aria-labelledby="footer-1" class="mt-3 space-y-2.5"> <li> <a href="/about/" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading"> About </a> </li><li> <a href="https://github.com/agreatfool" class="underline-offset-4 hover:text-accent hover:underline aria-[current]:text-heading" target="_blank" rel="noreferrer noopener"> GitHub </a> </li> </ul> </div> </nav> </div> </footer> </body> </html> <script type="module">function e(e){let t=e.cloneNode(!0);for(let e of t.querySelectorAll(`[aria-hidden="true"]`))e.remove();return t.textContent.trim()}(function(){let t=[...document.querySelectorAll(`nav[data-toc] a[href^="#"]`)];if(t.length===0)return;let n=e=>decodeURIComponent(e.hash.slice(1)),r=[...new Set(t.map(n))].map(e=>document.getElementById(e)).filter(e=>e!==null),i=document.querySelector(`details[data-toc-bar]`),a=i?.querySelector(`summary`),o=i?.querySelector(`[data-toc-current]`),s=o?.textContent.trim()??``,c=null,l=()=>{let i=document.documentElement,a=window.scrollY+window.innerHeight>=i.scrollHeight-2&&window.scrollY>0?r.at(-1)?.id:function(e,t){let n;for(let{id:r,top:i}of e){if(i>t)break;n=r}return n}(r.map(e=>({id:e.id,top:e.getBoundingClientRect().top})),96);if(a===c)return;c=a;let l=``;for(let r of t)if(n(r)===a){r.setAttribute(`aria-current`,`true`),l=e(r);let t=r.closest(`[data-toc-scroll]`);if(t&&t.scrollHeight>t.clientHeight){let e=t.getBoundingClientRect(),n=r.getBoundingClientRect();if(n.top<e.top+48||n.bottom>e.bottom-48){let r=t.scrollTop+(n.top-e.top)-t.clientHeight/2+n.height/2;t.scrollTo({top:Math.max(0,r),behavior:`smooth`})}}}else r.removeAttribute(`aria-current`);o&&(o.textContent=l||s)},u=!1,d=()=>{u||(u=!0,requestAnimationFrame(()=>{u=!1,l()}))};window.addEventListener(`scroll`,d,{passive:!0}),window.addEventListener(`resize`,d,{passive:!0}),typeof ResizeObserver<`u`&&new ResizeObserver(d).observe(document.body),l(),i&&(i.addEventListener(`click`,e=>{e.target instanceof Element&&e.target.closest(`a[href^="#"]`)&&(i.open=!1)}),i.addEventListener(`keydown`,e=>{e.key===`Escape`&&i.open&&(i.open=!1,a?.focus())}),document.addEventListener(`click`,e=>{i.open&&e.target instanceof Node&&!i.contains(e.target)&&(i.open=!1)}))})();</script>
